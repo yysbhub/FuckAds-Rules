@@ -1,0 +1,615 @@
+// 百度网盘多版本变体 (com.baidu.netdisk / com.baidu.netdisk.samsung / com.baidu.drive.app) Schema v2 规则包
+// 适配范围与证据来源:
+//   - 无本地百度网盘 APK 样本，所有包名、类/方法签名与控件资源 ID 均逐一核验自开源项目 xiyunmn/PureDuPan
+//     (BaiduCnHostProfile / BaiduIntlHostProfile / HostPackages / Baidu*HookPoints，覆盖国内版 13.25.2~13.36.7 与国际版 13.11.15)。
+//   - 因未锁定单一本地 APK versionCode，未设置 app.versionCodes 门控；引擎具备唯一签名与类型兼容性校验，
+//     跨版本缺失/重载不符的单条规则会自动安全跳过，绝不影响其余规则与宿主稳定性。
+// 覆盖能力:
+//   1. 多包名变体自动扇出与规则级分流: app.packages 覆盖国内版 (com.baidu.netdisk)、三星定制版 (com.baidu.netdisk.samsung)
+//      与国际版 (com.baidu.drive.app)，按国内/国际架构差异（如 MainActivity vs DefaultMainActivity）精细分流。
+//   2. 开屏与热启广告拦截: SplashAdActivity / SplashLifecycleManager / SplashManager / AdvertiseHotStartManager / 并行加载开关。
+//   3. 广告 SDK 下载服务与后台冗余组件拦截: 优量汇/倍孜/章鱼/小程序广告下载 Service、ClientCompute、垃圾清理、AIGC 小组件、浮窗与图标下载。
+//   4. 弹窗守卫 (Schema v2 when): 在共享 Dialog#show() 与 DialogFragment#show() 上精确限定营销/领券/过期挽留/激励视频/好评/推送引导子类，
+//      绝不误伤文件删除、重命名、传输设置与登录等正常弹窗；更新弹窗拦截默认关闭 (enabled: false) 可按需开启。
+//   5. 搜索推广净化与存储路径重定向 (Schema v2 modifyArgs): 屏蔽 AI 搜索推荐、隐藏 AI 搜索前置 Tab、清除搜索框推广占位词；
+//      默认下载路径前缀改写 (Target30StorageKt / Setting) 默认关闭 (enabled: false) 供按需启用。
+//   6. 非信息流底栏 Tab、红点角标、续费按钮与我的页横幅清理 (Schema v2 hideView):
+//      屏蔽底栏红点提示、禁用国内版 AI Tab 与突起背景、隐藏发现/会员/AI 非核心底栏 Tab、我的页顶部续费按钮、商业横幅与游戏中心。
+{
+  schema: 2,
+  app: {
+    packages: [
+      "com.baidu.netdisk",
+      "com.baidu.netdisk.samsung",
+      "com.baidu.drive.app",
+    ],
+    name: "百度网盘",
+    minEngine: 2,
+  },
+  hooks: [
+    // ==================== 1. 开屏与热启动广告（多版本分流） ====================
+    {
+      id: "baidu_splash_activity_block",
+      comment: "拦截独立开屏页 com.baidu.netdisk.advertise.ui.SplashAdActivity 启动（国内版/三星版/国际版通用）",
+      find: {
+        kind: "activity",
+        class: "com.baidu.netdisk.advertise.ui.SplashAdActivity",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "blockActivity" },
+    },
+    {
+      id: "baidu_splash_lifecycle_bg_noop",
+      comment: "SplashLifecycleManager#backgroundResumeAdStart 拦截后台切回前台触发的热启开屏（全版本通用）",
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.advertise.splash.SplashLifecycleManager",
+        method: "backgroundResumeAdStart",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_cn_splash_is_show_false",
+      comment: "国内/三星版 SplashManager#isShowSplash 返回 false 关闭冷启动开屏判定",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.advertise.splash.SplashManager",
+        method: "isShowSplash",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "baidu_cn_hot_start_on_resume_false",
+      comment: "国内/三星版 AdvertiseHotStartManager#onResume(Activity) 返回 false 阻止热启动开屏接管",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.advertise.AdvertiseHotStartManager",
+        method: "onResume",
+        paramTypes: ["android.app.Activity"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "baidu_cn_navigate_parallel_ad_false",
+      comment: "国内/三星版 Navigate#isParallelLoadAd 返回 false 禁止启动阶段并行预加载开屏广告",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.Navigate",
+        method: "isParallelLoadAd",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "baidu_cn_main_ad_parallel_false",
+      comment: "国内/三星版 MainProcessDoSomeInitKt#mainAdParallelIsOpen 返回 false 禁止主进程并行初始化广告",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.MainProcessDoSomeInitKt",
+        method: "mainAdParallelIsOpen",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+
+    // ==================== 2. 广告 SDK 下载服务与后台冗余组件 ====================
+    {
+      id: "baidu_cn_gdt_download_service_block",
+      comment: "阻断优量汇广告下载服务 com.qq.e.comm.DownloadService#onStartCommand (返回 START_NOT_STICKY=2)",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.qq.e.comm.DownloadService",
+        method: "onStartCommand",
+        paramTypes: ["android.content.Intent", "int", "int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: 2 },
+    },
+    {
+      id: "baidu_cn_beizi_download_service_block",
+      comment: "阻断倍孜广告下载服务 com.beizi.ad.DownloadService#onStartCommand (返回 START_NOT_STICKY=2)",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.beizi.ad.DownloadService",
+        method: "onStartCommand",
+        paramTypes: ["android.content.Intent", "int", "int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: 2 },
+    },
+    {
+      id: "baidu_cn_octopus_download_service_block",
+      comment: "阻断章鱼广告下载服务 com.octopus.ad.DownloadService#onStartCommand (返回 START_NOT_STICKY=2)",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.octopus.ad.DownloadService",
+        method: "onStartCommand",
+        paramTypes: ["android.content.Intent", "int", "int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: 2 },
+    },
+    {
+      id: "baidu_cn_swan_ad_download_service_block",
+      comment: "阻断百度小程序广告下载服务 AdDownloadService#onStartCommand (返回 START_NOT_STICKY=2)",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.swan.game.ad.downloader.core.AdDownloadService",
+        method: "onStartCommand",
+        paramTypes: ["android.content.Intent", "int", "int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: 2 },
+    },
+    {
+      id: "baidu_cn_client_compute_init_noop",
+      comment: "国内/三星版 ClientComputeManager#init 禁止初始化端侧冗余算力/上传后台服务",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.service.ClientComputeManager",
+        method: "init",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_cn_garbage_clean_service_noop",
+      comment: "国内/三星版 GrabagecleanContext$Companion#registerGarbageCleanService 禁止注册垃圾清理推广服务",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "rubik.generate.context.bd_netdisk_com_baidu_netdisk_grabageclean.GrabagecleanContext$Companion",
+        method: "registerGarbageCleanService",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_aigc_widget_cache_noop",
+      comment: "AigcCloudContext$Companion#updateAigcWidgetFromCache 禁止后台刷新 AIGC 桌面小组件资源",
+      find: {
+        kind: "exact",
+        class: "rubik.generate.context.bd_netdisk_com_baidu_netdisk_aigc_cloud.AigcCloudContext$Companion",
+        method: "updateAigcWidgetFromCache",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_cn_audio_circle_float_noop",
+      comment: "国内/三星版 FloatViewStartupTask#initAudioCircleView 禁止启动阶段自动挂载音频悬浮球",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.startup.task.FloatViewStartupTask",
+        method: "initAudioCircleView",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_cn_icon_download_noop",
+      comment: "国内/三星版 IconDownloadManager#startDownload 禁止后台静默下载动态营销图标资源",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.base.utils.IconDownloadManager",
+        method: "startDownload",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // ==================== 3. 营销/领券/挽留/评分/推送弹窗守卫 (Schema v2 when) ====================
+    {
+      id: "baidu_marketing_dialog_show_guard",
+      comment: "在共享 android.app.Dialog#show() 上使用 when.thisClassIn 精准拦截 21 个营销/领券/会员过期/激励/好评弹窗子类，完全放行正常功能弹窗",
+      find: {
+        kind: "exact",
+        class: "android.app.Dialog",
+        method: "show",
+        paramTypes: [],
+      },
+      when: {
+        thisClassIn: [
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.ReceiveCouponDialogV3",
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.ReceiveCouponDialogV2",
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.LifeCouponDialogV3",
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.LifeProductPushDialog",
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.LifeProductPushDialogV3",
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.LifeV10GuideDialog",
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.LifeV10RepurchaseGuideDialog",
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.LifeComboPurchaseGuideDialog",
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.LifeLimitedTimeBenefitDialog",
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.LosePreventionDialog",
+          "com.baidu.netdisk.business.guide.dialog.lifeproduct.LifePriceUpgradeGuideDialog",
+          "com.baidu.netdisk.business.guide.dialog.overdue2.OverdueUnionSVipCenterDialog",
+          "com.baidu.netdisk.business.guide.dialog.overdue2.OverdueReceiveCouponDialog",
+          "com.baidu.netdisk.business.guide.dialog.overdue2.OverdueBuyProductCenterDialog",
+          "com.baidu.netdisk.business.guide.dialog.incentivevideo.IncentiveVideoEntranceDialog",
+          "com.baidu.netdisk.business.guide.dialog.incentivevideo.IncentiveVideoGuideDialog",
+          "com.baidu.netdisk.business.guide.dialog.incentivevideo.IncentiveVideoNextDialog",
+          "com.baidu.netdisk.business.guide.dialog.incentivevideo.IncentiveFreeModeDialog",
+          "com.baidu.netdisk.business.guide.dialog.incentivevideo.IncentiveFreeModeNewDialog",
+          "com.baidu.netdisk.ui.operation.storereview.AppStoreReviewDialog",
+          "com.baidu.netdisk.ui.operation.storereview.AppStoreScoreBottomDialog",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_marketing_dialog_fragment_guard",
+      comment: "在共享 DialogFragment#show(FragmentManager, String) 上使用 when.thisClassIn 精准拦截 9 个运营/拉新/推送引导 DialogFragment 子类",
+      find: {
+        kind: "exact",
+        class: "androidx.fragment.app.DialogFragment",
+        method: "show",
+        paramTypes: ["androidx.fragment.app.FragmentManager", "java.lang.String"],
+      },
+      when: {
+        thisClassIn: [
+          "com.baidu.netdisk.ui.operation.BusinessOPDialog",
+          "com.baidu.netdisk.ui.operation.BusinessOPAnimDialog",
+          "com.baidu.netdisk.ui.operation.BusinessOPAfxAnimDialog",
+          "com.baidu.netdisk.ui.newuserpopup.NewUserPopupDialog",
+          "com.baidu.netdisk.operation.ui.dialog.newuser.HomeNewUserDialog",
+          "com.baidu.netdisk.operation.ui.dialog.newuser.HomeNewUserDialogV2",
+          "com.baidu.netdisk.operation.ui.dialog.OperationDialog",
+          "com.baidu.netdisk.ui.cloudp2p.pushguide.ShareTabPushGuideNormalDialog",
+          "com.baidu.netdisk.push.guide.PushGuideNormalDialog",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_cn_business_op_dialog_show_noop",
+      comment: "国内/三星版 BusinessOPDialog#showDialog 入口兜底拦截商业运营弹窗",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.operation.BusinessOPDialog",
+        method: "showDialog",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_review_strategy_center_noop",
+      comment: "AppStoreReviewShowStrategy#showCenterDialog 拦截应用商店好评弹窗策略",
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.operation.storereview.AppStoreReviewShowStrategy",
+        method: "showCenterDialog",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_svip_icon_guide_noop",
+      comment: "SvipIconGuide#showGuide 拦截超级会员动态图标更换引导弹窗",
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.svipicon.SvipIconGuide",
+        method: "showGuide",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_cn_update_dialog_block",
+      comment: "[可选] 屏蔽国内/三星版 VersionUpdateHelper#showLCVersionDialog 版本更新弹窗（默认关闭，避免静默屏蔽正常升级提示）",
+      enabled: false,
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.versionupdate.VersionUpdateHelper",
+        method: "showLCVersionDialog",
+        paramTypes: [
+          "android.app.Activity",
+          "com.baidu.netdisk.ui.versionupdate.UpdateInfo",
+          "com.baidu.netdisk.prioritydialog.model.PriorityDialogInfo",
+          "java.lang.String",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // ==================== 4. 搜索页推广词净化与下载路径改写 (Schema v2 modifyArgs) ====================
+    {
+      id: "baidu_search_ai_recommend_noop",
+      comment: "SearchHintVM#queryAIRecommend() 屏蔽搜索页 AI 推荐词拉取",
+      find: {
+        kind: "exact",
+        class: "com.mars.feature.search.hint.SearchHintVM",
+        method: "queryAIRecommend",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_search_pre_tab_hide",
+      comment: "MainPreSearchTabVM#updateTabVisibility(boolean) 通过 modifyArgs 强制入参为 false 隐藏 AI 搜索前置 Tab",
+      find: {
+        kind: "exact",
+        class: "com.mars.feature.search.main.MainPreSearchTabVM",
+        method: "updateTabVisibility",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "modifyArgs",
+        edits: [
+          { index: 0, op: "set", value: false },
+        ],
+      },
+    },
+    {
+      id: "baidu_search_placeholder_feedhome_noop",
+      comment: "feedhome.SearchDefaultContentHelper#showText 清除首页搜索框推广默认占位词",
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.feedhome.logic.util.SearchDefaultContentHelper",
+        method: "showText",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_search_placeholder_home25_noop",
+      comment: "home25ai.SearchDefaultContentHelper#showText 清除新版首页搜索框推广默认占位词",
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.home25ai.feedhome.logic.util.SearchDefaultContentHelper",
+        method: "showText",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_cn_storage_uri_redirect",
+      comment: "[可选] 国内/三星版 Target30StorageKt#createDownloadUriStr(Context, String, String) 通过 modifyArgs 将默认 BaiduNetdisk 目录前缀改写至 Download/BaiduNetdisk（默认关闭，按需启用）",
+      enabled: false,
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.partition.Target30StorageKt",
+        method: "createDownloadUriStr",
+        paramTypes: ["android.content.Context", "java.lang.String", "java.lang.String"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "modifyArgs",
+        edits: [
+          { index: 2, op: "replacePrefix", from: "BaiduNetdisk", to: "Download/BaiduNetdisk" },
+        ],
+      },
+    },
+    {
+      id: "baidu_storage_legacy_dir_redirect",
+      comment: "[可选] Setting#getDefaultSaveDir(Context) 将传统默认下载目录重定向到 /storage/emulated/0/Download/BaiduNetdisk（默认关闭，按需启用）",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.base.storage.config.Setting",
+        method: "getDefaultSaveDir",
+        paramTypes: ["android.content.Context"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: "/storage/emulated/0/Download/BaiduNetdisk" },
+    },
+
+    // ==================== 5. 非信息流底栏 Tab / 红点角标 / 续费按钮 / 我的页横幅清理 ====================
+    {
+      id: "baidu_cn_bottom_bar_tips_noop",
+      comment: "国内/三星版 MainActivity#showOrHideNewTips 屏蔽底栏红点与新提示角标",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.MainActivity",
+        method: "showOrHideNewTips",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_intl_bottom_bar_tips_noop",
+      comment: "国际版 DefaultMainActivity#showOrHideNewTips 屏蔽底栏红点与新提示角标",
+      packages: ["com.baidu.drive.app"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.DefaultMainActivity",
+        method: "showOrHideNewTips",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_bottom_bar_indicator_noop",
+      comment: "DexKit 按 7 参数签名定位 MainActivityPresenter#drawUpdateIndicator(LottieRadioButton, boolean, boolean, String, int, int, int) 屏蔽底栏红点绘制",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.baidu.netdisk.ui.presenter"],
+        classNameRegex: "*MainActivityPresenter$",
+        returnType: "void",
+        paramTypes: [
+          "com.baidu.netdisk.ui.lottie.LottieRadioButton",
+          "boolean",
+          "boolean",
+          "java.lang.String",
+          "int",
+          "int",
+          "int",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_cn_ai_tab_mode_off",
+      comment: "国内/三星版 AiCloudTabAmisKt#getAiCloudTabMode 返回 0，在数据配置层关闭底部 AI 云盘 Tab",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.main.model.data.tool.AiCloudTabAmisKt",
+        method: "getAiCloudTabMode",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: 0 },
+    },
+    {
+      id: "baidu_cn_bottom_bar_raised_bg_off",
+      comment: "国内/三星版 MainActivity#setTabRaisedBgVisible(boolean) 通过 modifyArgs 强制置 false 消除底栏中部 AI 突起背景",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.MainActivity",
+        method: "setTabRaisedBgVisible",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "modifyArgs",
+        edits: [
+          { index: 0, op: "set", value: false },
+        ],
+      },
+    },
+    {
+      id: "baidu_cn_bottom_tabs_clean",
+      comment: "国内/三星版 MainActivity#initTabs(Intent) 执行前通过 hideView(childIdName) 隐藏发现/会员推广 Tab (rb_findresoure) 与 AIGC 占位控件",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.MainActivity",
+        method: "initTabs",
+        paramTypes: ["android.content.Intent"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "hideView", target: "this", childIdName: "rb_findresoure", mode: "gone" },
+          { op: "hideView", target: "this", childIdName: "aigc_cloud", mode: "zeroSize" },
+          { op: "hideView", target: "this", childIdName: "aigc_afx", mode: "zeroSize" },
+          { op: "hideView", target: "this", childIdName: "aigc_hi_lottie", mode: "zeroSize" },
+          { op: "hideView", target: "this", childIdName: "aigc_afx_click_area", mode: "zeroSize" },
+          { op: "hideView", target: "this", childIdName: "main_tab_raised_bg", mode: "zeroSize" },
+        ],
+      },
+    },
+    {
+      id: "baidu_intl_bottom_tabs_clean",
+      comment: "国际版 DefaultMainActivity#initTabs(Intent) 执行前隐藏发现/会员推广 Tab (rb_findresoure)",
+      packages: ["com.baidu.drive.app"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.DefaultMainActivity",
+        method: "initTabs",
+        paramTypes: ["android.content.Intent"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "hideView",
+        target: "this",
+        childIdName: "rb_findresoure",
+        mode: "gone",
+      },
+    },
+    {
+      id: "baidu_home_top_banner_noop",
+      comment: "Home25aiContext$Companion#loadHomeBanner 拦截首页顶部商业运营横幅加载",
+      find: {
+        kind: "exact",
+        class: "rubik.generate.context.bd_netdisk_com_baidu_netdisk_home25ai.Home25aiContext$Companion",
+        method: "loadHomeBanner",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_aboutme_business_ad_noop",
+      comment: "AboutMeBottomFragment#loadBusinessAD 拦截“我的”页底部商业广告与运营横幅加载",
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.aboutme.view.AboutMeBottomFragment",
+        method: "loadBusinessAD",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_cn_game_center_can_show_false",
+      comment: "国内/三星版 GameCenterViewModel#gameCenterCanShow 返回 false 移除“我的”页游戏中心推广入口",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.aboutme.viewmodel.GameCenterViewModel",
+        method: "gameCenterCanShow",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "baidu_cn_game_center_fetch_noop",
+      comment: "国内/三星版 GameCenterViewModel#fetchGameCenterConfig 停止拉取游戏中心远程配置",
+      packages: ["com.baidu.netdisk", "com.baidu.netdisk.samsung"],
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.aboutme.viewmodel.GameCenterViewModel",
+        method: "fetchGameCenterConfig",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "baidu_aboutme_renew_btn_hide",
+      comment: "AboutMeActivity#setTopButtonText(CenterConfig) 执行后隐藏顶栏续费推广按钮 (tv_toolbar_vip_entrance)",
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.aboutme.AboutMeActivity",
+        method: "setTopButtonText",
+        paramTypes: ["com.baidu.netdisk.ui.businessplatform.home.io.model.CenterConfig"],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: {
+        type: "hideView",
+        target: "this",
+        childIdName: "tv_toolbar_vip_entrance",
+        mode: "gone",
+      },
+    },
+    {
+      id: "baidu_new_aboutme_renew_btn_hide",
+      comment: "NewAboutMeActivity#onCreate(Bundle) 执行后隐藏新版“我的”页顶栏续费推广按钮 (tv_toolbar_vip_entrance)",
+      find: {
+        kind: "exact",
+        class: "com.baidu.netdisk.ui.aboutme.NewAboutMeActivity",
+        method: "onCreate",
+        paramTypes: ["android.os.Bundle"],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: {
+        type: "hideView",
+        target: "this",
+        childIdName: "tv_toolbar_vip_entrance",
+        mode: "gone",
+      },
+    },
+  ],
+}

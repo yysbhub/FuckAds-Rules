@@ -1,0 +1,390 @@
+// 知乎 (com.zhihu.android) 11.16.0 (versionCode: 41608) Schema v2 规则包
+// 加固情况: 无壳 (17 个明文 DEX，Application 为 com.zhihu.android.app.ZhihuApplication)
+// 参考开源项目: shatyuka/Zhiliao (知了) 去广告与界面精简思路；所有类/方法/字段签名均已对照 知乎_11.16.0.apks 原始 DEX 二进制头逐一核验。
+// 覆盖能力:
+//   1. 开屏启动页广告: DexKit 定位 isShowLaunchAd() -> false & showLaunchAd(String) -> noop (classes15.dex)
+//   2. 全量分页信息流/回答列表/评论区广告数据源过滤: BasePagingFragment#postRefreshSucceed / postLoadMoreSucceed
+//      使用 Schema v2 filterList(listField: "data") 剔除 FeedAdvert/ListAd/Advert/Ad/AnswerListAd/CommentListAd/CommentAd，
+//      同时阻断 MorphAdHelper#resolve*、AnswerListWrapper#insertAdBrandToList、ShareFragment#showShareAd 与 AdFeedEggManager
+//   3. 搜索推广占位词、热点浮条、首页置顶热门横幅与热榜头图横幅清理 (AdvertHelper / InternalNotificationManager / RankFeedList / FeedTopHot)
+//   4. 界面精简 (纯非信息流控件): 隐藏“我的”页会员卡片 (VipEntranceView / MineAllVipAdapter) 与混合推广卡 (MineHybridView)、
+//      底栏小红点清零 (rx.o#b)、底栏突起推广背景隐藏 (BottomNavBgViewExploreA)、底栏会员/视频 Tab 隐藏 (when.argPathEquals + hideView)、
+//      以及可选的“下一个回答”悬浮按钮隐藏 (默认关闭，可按需在详情页一键开启)。
+// 证据来源: 知乎_11.16.0.apks base.apk (SHA-256: 74feeb6b...12ebd7f) DEX 二进制头核验
+{
+  schema: 2,
+  app: {
+    package: "com.zhihu.android",
+    name: "知乎",
+    versionCodes: [41608],
+    minEngine: 2,
+  },
+  hooks: [
+    // ==================== 1. 启动页开屏广告 ====================
+    {
+      id: "zhihu_launch_ad_is_show_false",
+      comment: "DexKit 定位 com.zhihu.android.app.util.q7#isShowLaunchAd()boolean (classes15.dex)，返回 false 跳过冷/热启动开屏广告",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.zhihu.android.app.util"],
+        methodName: "isShowLaunchAd",
+        returnType: "boolean",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "zhihu_launch_ad_show_noop",
+      comment: "DexKit 定位 com.zhihu.android.app.util.q7#showLaunchAd(String)void (classes15.dex)，开屏展示入口兜底拦截",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.zhihu.android.app.util"],
+        methodName: "showLaunchAd",
+        returnType: "void",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // ==================== 2. 信息流 / 回答列表 / 评论区广告 (数据源过滤 + MorphAd 阻断) ====================
+    {
+      id: "zhihu_paging_refresh_filter_ads",
+      comment: "BasePagingFragment#postRefreshSucceed(ZHObjectList) (classes15.dex) Schema v2 listField='data' 数据源过滤首页/热榜/回答/评论广告模型",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.app.ui.fragment.paging.BasePagingFragment",
+        method: "postRefreshSucceed",
+        paramTypes: ["com.zhihu.android.api.model.ZHObjectList"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        listField: "data",
+        mode: "remove",
+        itemClassIn: [
+          "com.zhihu.android.adbase.model.FeedAdvert",
+          "com.zhihu.android.adbase.model.ListAd",
+          "com.zhihu.android.adbase.model.Advert",
+          "com.zhihu.android.adbase.model.Ad",
+          "com.zhihu.android.adbase.model.AnswerListAd",
+          "com.zhihu.android.adbase.model.CommentListAd",
+          "com.zhihu.android.api.model.CommentAd",
+        ],
+      },
+    },
+    {
+      id: "zhihu_paging_loadmore_filter_ads",
+      comment: "BasePagingFragment#postLoadMoreSucceed(ZHObjectList) (classes15.dex) 加载更多页数据源过滤各类商业广告模型",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.app.ui.fragment.paging.BasePagingFragment",
+        method: "postLoadMoreSucceed",
+        paramTypes: ["com.zhihu.android.api.model.ZHObjectList"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        listField: "data",
+        mode: "remove",
+        itemClassIn: [
+          "com.zhihu.android.adbase.model.FeedAdvert",
+          "com.zhihu.android.adbase.model.ListAd",
+          "com.zhihu.android.adbase.model.Advert",
+          "com.zhihu.android.adbase.model.Ad",
+          "com.zhihu.android.adbase.model.AnswerListAd",
+          "com.zhihu.android.adbase.model.CommentListAd",
+          "com.zhihu.android.api.model.CommentAd",
+        ],
+      },
+    },
+    {
+      id: "zhihu_morph_resolve_list_ad_false",
+      comment: "MorphAdHelper#resolve(Context, ListAd, Boolean)boolean (classes3.dex) 阻止解析列表广告模板",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.morph.ad.utils.MorphAdHelper",
+        method: "resolve",
+        paramTypes: [
+          "android.content.Context",
+          "com.zhihu.android.adbase.model.ListAd",
+          "java.lang.Boolean",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "zhihu_morph_resolve_common_ad_false",
+      comment: "MorphAdHelper#resolveCommonAdParam(Context, FeedAdvert, boolean, boolean)boolean (classes3.dex) 阻止解析常规信息流广告",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.morph.ad.utils.MorphAdHelper",
+        method: "resolveCommonAdParam",
+        paramTypes: [
+          "android.content.Context",
+          "com.zhihu.android.adbase.model.FeedAdvert",
+          "boolean",
+          "boolean",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "zhihu_morph_resolve_hot_ad_false",
+      comment: "MorphAdHelper#resolveHotAdParam(Context, FeedAdvert, int)boolean (classes3.dex) 阻止解析热榜信息流广告",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.morph.ad.utils.MorphAdHelper",
+        method: "resolveHotAdParam",
+        paramTypes: [
+          "android.content.Context",
+          "com.zhihu.android.adbase.model.FeedAdvert",
+          "int",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "zhihu_morph_resolve_answer_ad_false",
+      comment: "MorphAdHelper#resolveAnswerAdParam(Context, AnswerListAd, Boolean)boolean (classes3.dex) 阻止解析回答列表广告",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.morph.ad.utils.MorphAdHelper",
+        method: "resolveAnswerAdParam",
+        paramTypes: [
+          "android.content.Context",
+          "com.zhihu.android.adbase.model.AnswerListAd",
+          "java.lang.Boolean",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "zhihu_answer_list_brand_ad_noop",
+      comment: "AnswerListWrapper#insertAdBrandToList(ArrayList, boolean)void (classes4.dex) 阻止向回答列表插入品牌广告卡片",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.question.api.model.AnswerListWrapper",
+        method: "insertAdBrandToList",
+        paramTypes: ["java.util.ArrayList", "boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "zhihu_share_ad_noop",
+      comment: "ShareFragment#showShareAd(View)void (classes3.dex) 屏蔽分享弹窗底部广告",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.library.sharecore.fragment.ShareFragment",
+        method: "showShareAd",
+        paramTypes: ["android.view.View"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "zhihu_feed_ad_egg_disable",
+      comment: "AdFeedEggManager#e()boolean (classes13.dex) 关闭首页下拉彩蛋广告",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.app.feed.ui.fragment.helper.AdFeedEggManager",
+        method: "e",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "zhihu_advert_preset_search_word_empty",
+      comment: "AdvertHelper#getPresetSearchWord(Advert)String (classes12.dex) 清除搜索框商业推广预设词",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.adbase.common.AdvertHelper",
+        method: "getPresetSearchWord",
+        paramTypes: ["com.zhihu.android.adbase.model.Advert"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: "" },
+    },
+
+    // ==================== 3. 热点浮条、首页置顶热门横幅与热榜头图横幅 ====================
+    {
+      id: "zhihu_float_notification_noop",
+      comment: "InternalNotificationManager#fetchFloatNotification (classes13.dex) 屏蔽热点通知浮条请求",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.zhihu.android.app.feed.notification"],
+        classNameRegex: "*InternalNotificationManager$",
+        methodName: "fetchFloatNotification",
+        returnType: "void",
+        paramCount: 2,
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "zhihu_hot_head_zone_clear",
+      comment: "FeedsHotListFragment2#postRefreshSucceed(ZHObjectList) (classes13.dex) 置空 RankFeedList.head_zone / headZones 消除热榜头图横幅",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.app.feed.ui.fragment.FeedsHotListFragment2",
+        method: "postRefreshSucceed",
+        paramTypes: ["com.zhihu.android.api.model.ZHObjectList"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "modifyArgs",
+        edits: [
+          { index: 0, op: "setField", field: "head_zone", value: null },
+          { index: 0, op: "setField", field: "headZones", value: null },
+        ],
+      },
+    },
+    {
+      id: "zhihu_feed_top_hot_banner_noop",
+      comment: "FeedTopHotAutoJacksonDeserializer#processMember (classes13.dex) 屏蔽首页置顶热门横幅数据反序列化",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.zhihu.android.api.model"],
+        classNameRegex: "*FeedTopHotAutoJacksonDeserializer$",
+        methodName: "processMember",
+        returnType: "void",
+        paramTypes: ["com.zhihu.android.api.model.FeedTopHot", "java.lang.String", null, null],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // ==================== 4. 界面精简 (纯非信息流固定 UI 控件) ====================
+    {
+      id: "zhihu_vip_entrance_view_hide",
+      comment: "VipEntranceView#initView(Context) (classes4.dex) 隐藏“我的”页会员推广入口卡片",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.premium.view.VipEntranceView",
+        method: "initView",
+        paramTypes: ["android.content.Context"],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: { type: "hideView", target: "this", mode: "zeroSize" },
+    },
+    {
+      id: "zhihu_vip_entrance_data_noop",
+      comment: "VipEntranceView#setData(MoreVipData, String, boolean) (classes4.dex) 阻止会员卡片轮播与数据绑定",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.premium.view.VipEntranceView",
+        method: "setData",
+        paramTypes: ["com.zhihu.android.api.MoreVipData", "java.lang.String", "boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "zhihu_mine_vip_adapter_empty",
+      comment: "MineAllVipAdapter#getItemCount()int (classes15.dex) 清空“我的”页横向会员推广卡片列表",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.app.ui.fragment.more.mine.card.MineAllVipAdapter",
+        method: "getItemCount",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: 0 },
+    },
+    {
+      id: "zhihu_mine_hybrid_view_hide",
+      comment: "MineTabFragment#onViewCreated (classes15.dex) 隐藏“我的”页 MineHybridView (字段 v) 推广混合卡片",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.app.ui.fragment.more.mine.MineTabFragment",
+        method: "onViewCreated",
+        paramTypes: ["android.view.View", "android.os.Bundle"],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: { type: "hideView", target: "field", field: "v", mode: "gone" },
+    },
+    {
+      id: "zhihu_bottom_nav_hide_vip_video_tabs",
+      comment: "BottomNavMenuView#e(rx.b)TabLayout$Tab (classes15.dex) 依据 rx.o.a (itemId) 精准隐藏底栏会员/视频非核心 Tab",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.zhihu.android.bottomnav.core"],
+        classNameRegex: "*BottomNavMenuView$",
+        methodName: "e",
+        returnType: "com.google.android.material.tabs.TabLayout$Tab",
+        paramCount: 1,
+      },
+      when: {
+        argPathEquals: { "0.a": ["market", "vip", "video", "zvideo", "kmarket"] },
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: { type: "hideView", target: "return", field: "view", mode: "zeroSize" },
+    },
+    {
+      id: "zhihu_bottom_nav_badge_clear",
+      comment: "rx.o#b(NavBadge) (classes15.dex) 将底栏小红点/数字角标参数置 null，消除红点干扰",
+      find: {
+        kind: "exact",
+        class: "rx.o",
+        method: "b",
+        paramTypes: ["com.zhihu.android.bottomnav.api.model.NavBadge"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "modifyArgs",
+        edits: [
+          { index: 0, op: "set", value: null },
+        ],
+      },
+    },
+    {
+      id: "zhihu_bottom_nav_explore_bump_hide",
+      comment: "BottomNavBgViewExploreA#setBackground(boolean) (classes15.dex) 隐藏底部导航栏活动突起推广背景",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.bottomnav.core.explore.BottomNavBgViewExploreA",
+        method: "setBackground",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: { type: "hideView", target: "this", mode: "gone" },
+    },
+    {
+      id: "zhihu_next_answer_btn_hide",
+      comment: "[可选UI精简] NextContentAnimationView#onAttachedToWindow() (classes3.dex) 移除回答页“下一个回答”悬浮按钮（默认关闭，可按需开启）",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.mix.widget.NextContentAnimationView",
+        method: "onAttachedToWindow",
+        paramTypes: [],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: { type: "hideView", target: "this", mode: "gone" },
+    },
+    {
+      id: "zhihu_next_answer_short_btn_hide",
+      comment: "[可选UI精简] mixshortcontainer.NextContentAnimationView#onAttachedToWindow() (classes3.dex) 移除短内容页“下一个回答”按钮（默认关闭）",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.mixshortcontainer.function.next.NextContentAnimationView",
+        method: "onAttachedToWindow",
+        paramTypes: [],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: { type: "hideView", target: "this", mode: "gone" },
+    },
+  ],
+}

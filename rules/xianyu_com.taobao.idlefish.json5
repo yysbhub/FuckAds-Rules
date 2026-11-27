@@ -1,20 +1,27 @@
-// 闲鱼 (com.taobao.idlefish) 7.26.90 (versionCode: 502) 规则包
-// 加固情况: 无壳 (全量广告核心类未混淆，分布于 classes6.dex / classes7.dex)
+// 闲鱼 (com.taobao.idlefish) 7.26.90 (versionCode: 502) Schema v2 规则包
+// 加固情况: 无壳 (核心广告与 DinamicX 信息流构建类分布于 classes6.dex / classes7.dex)
 // 广告位测绘结论:
-//   1. 冷/热启动开屏广告与第三方开屏聚合 (CSJ/YLH/AdPlus): LaunchConfig / NewSplashAdOrange / SplashAdController / SplashAdShower
-//   2. 首页福利弹窗与云控营销横幅: BenefitHomePoplayer / XBenefitBanner
-//   3. 营销 PopLayer 浮层: PoplayerConfig#isValidConfig (采用 App 原生无障碍模式返回 false 的安全短路路径)
+//   1. 冷/热启与 ToC 开屏广告及第三方聚合渠道 (CSJ/YLH/AdPlus): LaunchConfig / NewSplashAdOrange / SplashAdController / SplashAdShower
+//   2. 首页福利弹窗、CloudAd 营销横幅与 PopLayer 浮层: BenefitHomePoplayer / XBenefitBanner / PoplayerConfig
+//   3. 嵌套 JSON 信息流广告数据源过滤 (Schema v2 filterList.itemPath* + when):
+//      - 首页推荐流 (HomeFeedsRequestHandler#toDXComponents)、同城流 (CityFeedsRequestHandler#toDXComponents)、
+//        关注流 (FollowFeedsRequestHandler#toDXComponents)、鱼塘流 (SeafoodFeedsRequestHandler#toDXComponents)
+//        与通用容器 (ComponentData#toComponents) 均在包装 ComponentData 前传入原始 FastJSON JSONObject (实现 Map) 列表；
+//      - 依据 SecondPartyAdHelper#isSecondPartyAdType (classes6.dex) 与 SubFeedsListRenderHandler (classes7.dex) 源码核验，
+//        2nd-party/DSP 广告卡携带非空 data.clickParam.args.adType，DPA 广告卡携带 data.clickParam.args.dpa == "1"，
+//        信息流内横幅轮播广告携带 template.name == "fish_home_feeds_pager_banner"；
+//      - 通过 when 守卫限定 arg[1] == "dinamicx" 避免误伤 Tab 容器配置项，数据源层直接剔除，零隐藏 View 残留。
 // 正常功能保护:
 //   - 不拦截 com.taobao.idlefish.ads.FishAds (用户主动触发的闲鱼币激励视频广告)
-//   - 不拦截聊天、收银台、登录及深链路由；首页 DinamicX JSONObject 嵌套广告卡片需嵌套 JSON 键值过滤，当前 DSL 暂未直接覆盖，遵循禁止隐藏 View 原则如实留空
+//   - 不拦截聊天、收银台、登录、深链路由与自然商品卡片
 // 证据来源: 闲鱼_7.26.90.apk (SHA-256: f6bf2afd...c0f144) 反编译源码与 DEX 二进制头校验
 {
-  schema: 1,
+  schema: 2,
   app: {
     package: "com.taobao.idlefish",
     name: "闲鱼",
     versionCodes: [502],
-    minEngine: 1,
+    minEngine: 2,
   },
   hooks: [
     // ==================== 1. 冷/热启动开屏广告与第三方聚合开关 ====================
@@ -180,6 +187,169 @@
       },
       timing: { phase: "replace", installAt: "packageLoaded" },
       action: { type: "return", value: false },
+    },
+
+    // ==================== 3. 嵌套 JSON DinamicX 信息流广告数据源过滤 (Schema v2) ====================
+    {
+      id: "xianyu_home_feeds_filter_second_party_ad",
+      comment: "HomeFeedsRequestHandler#toDXComponents (classes7.dex) 过滤首页推荐流中携带非空 data.clickParam.args.adType 的商业广告卡片 (SecondPartyAdHelper)",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.taobao.idlefish.home.power.home"],
+        classNameRegex: "*HomeFeedsRequestHandler$",
+        methodName: "toDXComponents",
+        returnType: "java.util.ArrayList",
+        paramCount: 4,
+      },
+      when: {
+        argEquals: { "1": ["dinamicx", "DX"] },
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemPathNotNull: ["data.clickParam.args.adType"],
+      },
+    },
+    {
+      id: "xianyu_home_feeds_filter_dpa_ad",
+      comment: "HomeFeedsRequestHandler#toDXComponents (classes7.dex) 过滤首页推荐流中携带 data.clickParam.args.dpa=='1' 的 DPA 推广商品卡 (SubFeedsListRenderHandler#L117)",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.taobao.idlefish.home.power.home"],
+        classNameRegex: "*HomeFeedsRequestHandler$",
+        methodName: "toDXComponents",
+        returnType: "java.util.ArrayList",
+        paramCount: 4,
+      },
+      when: {
+        argEquals: { "1": ["dinamicx", "DX"] },
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemPathEquals: { "data.clickParam.args.dpa": ["1", 1] },
+      },
+    },
+    {
+      id: "xianyu_home_feeds_filter_pager_banner",
+      comment: "HomeFeedsRequestHandler#toDXComponents (classes7.dex) 过滤首页信息流内嵌轮播横幅广告 (template.name=='fish_home_feeds_pager_banner')",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.taobao.idlefish.home.power.home"],
+        classNameRegex: "*HomeFeedsRequestHandler$",
+        methodName: "toDXComponents",
+        returnType: "java.util.ArrayList",
+        paramCount: 4,
+      },
+      when: {
+        argEquals: { "1": ["dinamicx", "DX"] },
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemPathEquals: { "template.name": ["fish_home_feeds_pager_banner"] },
+      },
+    },
+    {
+      id: "xianyu_city_feeds_filter_ad",
+      comment: "CityFeedsRequestHandler#toDXComponents (classes7.dex) 过滤同城/榜单信息流中的嵌套 JSON 商业广告卡片",
+      find: {
+        kind: "exact",
+        class: "com.taobao.idlefish.home.power.city.CityFeedsRequestHandler",
+        method: "toDXComponents",
+        paramTypes: [
+          "java.util.List",
+          "java.lang.String",
+          "com.taobao.idlefish.home.power.event.ComponentCallback",
+        ],
+      },
+      when: {
+        argEquals: { "1": ["dinamicx", "DX"] },
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemPathNotNull: ["data.clickParam.args.adType"],
+      },
+    },
+    {
+      id: "xianyu_follow_feeds_filter_ad",
+      comment: "FollowFeedsRequestHandler#toDXComponents (classes7.dex) 过滤关注页推荐流中的嵌套 JSON 商业广告卡片",
+      find: {
+        kind: "exact",
+        class: "com.taobao.idlefish.home.power.follow.FollowFeedsRequestHandler",
+        method: "toDXComponents",
+        paramTypes: [
+          "java.util.List",
+          "com.taobao.idlefish.home.power.event.ComponentCallback",
+        ],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemPathNotNull: ["data.clickParam.args.adType"],
+      },
+    },
+    {
+      id: "xianyu_seafood_feeds_filter_ad",
+      comment: "SeafoodFeedsRequestHandler#toDXComponents (classes7.dex) 过滤鱼塘/圈子信息流中的嵌套 JSON 商业广告卡片",
+      find: {
+        kind: "exact",
+        class: "com.taobao.idlefish.home.power.seafood.feed.SeafoodFeedsRequestHandler",
+        method: "toDXComponents",
+        paramTypes: [
+          "java.util.List",
+          "java.lang.String",
+          "com.taobao.idlefish.home.power.event.ComponentCallback",
+        ],
+      },
+      when: {
+        argEquals: { "1": ["dinamicx", "DX"] },
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemPathNotNull: ["data.clickParam.args.adType"],
+      },
+    },
+    {
+      id: "xianyu_component_data_filter_ad",
+      comment: "ComponentData#toComponents(List, String) (classes7.dex) 通用 DinamicX 容器嵌套 JSON 商业广告卡片过滤兜底",
+      find: {
+        kind: "exact",
+        class: "com.taobao.idlefish.powercontainer.model.ComponentData",
+        method: "toComponents",
+        paramTypes: ["java.util.List", "java.lang.String"],
+      },
+      when: {
+        argEquals: { "1": ["dinamicx", "DX"] },
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemPathNotNull: ["data.clickParam.args.adType"],
+      },
     },
   ],
 }
