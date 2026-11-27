@@ -1,0 +1,26 @@
+// 红魔时钟 (zte.com.cn.alarmclock) 崩溃修复规则包 (迁移自 AlarmFix 2.0)
+// 作用: 修复红魔系统时钟 AlarmReceiver#isZdmForeground(Context) 因空列表导致的闹钟崩溃。
+// 证据来源: D:\Downloads\AlarmFix_2.0.apk (dev.oldfive.alarmwatch.AlarmWatch) 反编译源码。
+// 说明: 使用 process: "*" 以覆盖主进程及闹钟广播/后台可能运行的全部子进程，与原独立模块 100% 等价。
+{
+  schema: 1,
+  app: {
+    package: "zte.com.cn.alarmclock",
+    name: "红魔时钟 (AlarmFix)",
+  },
+  hooks: [
+    {
+      id: "redmagic_clock_fix_is_zdm_foreground",
+      comment: "迁移自 AlarmFix 2.0：拦截 AlarmReceiver#isZdmForeground(Context) 固定返回 false，修复空列表崩溃",
+      process: "*",
+      find: {
+        kind: "exact",
+        class: "zte.com.cn.alarmclock.receiver.AlarmReceiver",
+        method: "isZdmForeground",
+        paramTypes: ["android.content.Context"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+  ],
+}

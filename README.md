@@ -2,7 +2,7 @@
 
 [FuckAds](https://github.com/yysbhub/FuckAds) 通用声明式去广告 LSPosed 引擎的**公开规则库**（仅包含纯数据 `.json5` 规则包与索引 `index.json`，不包含任何可执行代码）。
 
-当前共收录 **13** 款应用，合计 **229** 条声明式规则（其中 **Schema v2** 规则包需搭配 `FuckAds v1.1.0+` / `minEngine >= 2` 使用）。
+当前共收录 **14** 款应用，合计 **230** 条声明式规则（其中 **Schema v2** 规则包需搭配 `FuckAds v1.1.0+` / `minEngine >= 2` 使用）。
 
 ## 在 FuckAds 中一键导入
 
@@ -18,6 +18,7 @@
 
 | 目标应用 | 包名 | Schema | 适配 versionCode | 规则数 | 规则文件 | 覆盖范围与保护说明 |
 | :--- | :--- | :---: | :--- | :---: | :--- | :--- |
+| 红魔时钟 (AlarmFix) | `zte.com.cn.alarmclock` | v1 | 任意版本 | 1 | [alarmfix_zte.com.cn.alarmclock.json5](rules/alarmfix_zte.com.cn.alarmclock.json5) | 迁移自 AlarmFix 2.0：修复红魔系统时钟 AlarmReceiver#isZdmForeground 空列表崩溃（全进程生效） |
 | 高德地图 | `com.autonavi.minimap` | v1 | `170000` | 12 | [amap_com.autonavi.minimap.json5](rules/amap_com.autonavi.minimap.json5) | 冷启开屏/动态启动遮罩、实时开屏预请求、首页运营云控弹窗与 Banner 广告拦截 |
 | 百度网盘 | `com.baidu.netdisk` 等 3 变体 | **v2** | 多版本 | 40 | [baidu_netdisk_com.baidu.netdisk.json5](rules/baidu_netdisk_com.baidu.netdisk.json5) | [Schema v2] 国内/三星/国际 3 变体多包名扇出：开屏与热启、广告下载服务、when 营销/好评/推送弹窗守卫、搜索净化与路径重定向、底栏红点/非核心 Tab/续费按钮清理（参考 PureDuPan） |
 | 酷安 | `com.coolapk.market` | v1 | `2609291` | 24 | [coolapk_com.coolapk.market.json5](rules/coolapk_com.coolapk.market.json5) | 冷/热启开屏、全信息流/帖子评论区优惠券条幅/评论卡片广告（纯 exact + attach，适配易盾） |

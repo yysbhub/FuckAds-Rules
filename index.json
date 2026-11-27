@@ -4,6 +4,15 @@
   "updatedAt": "2026-11-27",
   "packs": [
     {
+      "package": "zte.com.cn.alarmclock",
+      "name": "红魔时钟 (AlarmFix)",
+      "file": "rules/alarmfix_zte.com.cn.alarmclock.json5",
+      "ruleCount": 1,
+      "sha256": "c2395965af81470cace03002df22a4808114ac9df436b1ebeec4c9279084dc50",
+      "updatedAt": "2026-11-27",
+      "description": "迁移自 AlarmFix 2.0：修复红魔系统时钟 AlarmReceiver#isZdmForeground 空列表崩溃（全进程生效）"
+    },
+    {
       "package": "com.autonavi.minimap",
       "name": "高德地图",
       "file": "rules/amap_com.autonavi.minimap.json5",
