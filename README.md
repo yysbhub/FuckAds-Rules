@@ -2,7 +2,7 @@
 
 [FuckAds](https://github.com/yysbhub/FuckAds) 通用声明式去广告 LSPosed 引擎的**公开规则库**（仅包含纯数据 `.json5` 规则包与索引 `index.json`，不包含任何可执行代码）。
 
-当前共收录 **13** 款应用，合计 **218** 条声明式规则（其中 **Schema v2** 规则包需搭配 `FuckAds v1.1.0+` / `minEngine >= 2` 使用）。
+当前共收录 **13** 款应用，合计 **229** 条声明式规则（其中 **Schema v2** 规则包需搭配 `FuckAds v1.1.0+` / `minEngine >= 2` 使用）。
 
 ## 在 FuckAds 中一键导入
 
@@ -30,7 +30,7 @@
 | SteamPY | `com.steampy.app` | v1 | `138` | 4 | [steampy_com.steampy.app.json5](rules/steampy_com.steampy.app.json5) | 冷/热启开屏、SplashCardManager 浮层与第三方聚合广告拦截（attach 模式） |
 | 天津地铁 | `com.bwton.tjmetro` | v1 | `30019000` | 5 | [tjmetro_com.bwton.tjmetro.json5](rules/tjmetro_com.bwton.tjmetro.json5) | 冷/热启开屏、首页营销弹窗与聚合广告 SDK 拦截（attach 模式） |
 | 闲鱼 | `com.taobao.idlefish` | **v2** | `502` | 20 | [xianyu_com.taobao.idlefish.json5](rules/xianyu_com.taobao.idlefish.json5) | [Schema v2] 冷/热启开屏及聚合渠道、福利弹窗、CloudAd 横幅、PopLayer 浮层与首页/同城/关注/鱼塘嵌套 JSON DinamicX 信息流广告数据源过滤（保护闲鱼币激励视频） |
-| 知乎 | `com.zhihu.android` | **v2** | `41608` | 24 | [zhihu_com.zhihu.android.json5](rules/zhihu_com.zhihu.android.json5) | [Schema v2] 开屏广告、全量分页信息流/回答/评论区广告数据源过滤 (listField)、热榜头图与热点浮条清理、我的页会员/混合卡与底栏红点/非核心 Tab 精简（参考知了，已对照 11.16.0 DEX 核验） |
+| 知乎 | `com.zhihu.android` | **v2** | `41608` | 35 | [zhihu_com.zhihu.android.json5](rules/zhihu_com.zhihu.android.json5) | [Schema v2] 开屏、全量分页信息流/回答/评论广告过滤 (listField)、热榜头图与热点浮条、领现金/消费任务/金币倒计时/红包与奖励中心入口屏蔽、我的页会员卡与底栏红点/非核心 Tab 精简（知乎 11.16.0 DEX 核验） |
 
 ## 索引格式说明 (`index.json`)
 

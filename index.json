@@ -153,10 +153,10 @@
       "package": "com.zhihu.android",
       "name": "知乎",
       "file": "rules/zhihu_com.zhihu.android.json5",
-      "ruleCount": 24,
-      "sha256": "82889802b8e16e470b86958cbd700f69e1c8bddc121319b793cb8512c97bedf6",
+      "ruleCount": 35,
+      "sha256": "b02d94a34582e27a0904d64769585157c19352dbe527335b0d802cfa6721066d",
       "updatedAt": "2026-11-27",
-      "description": "[Schema v2] 开屏广告、全量分页信息流/回答/评论区广告数据源过滤 (listField)、热榜头图与热点浮条清理、我的页会员/混合卡与底栏红点/非核心 Tab 精简（参考知了，已对照 11.16.0 DEX 核验）",
+      "description": "[Schema v2] 开屏、全量分页信息流/回答/评论广告过滤 (listField)、热榜头图与热点浮条、领现金/消费任务/金币倒计时/红包与奖励中心入口屏蔽、我的页会员卡与底栏红点/非核心 Tab 精简（知乎 11.16.0 DEX 核验）",
       "versionCodes": [
         41608
       ]

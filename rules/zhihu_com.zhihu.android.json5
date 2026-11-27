@@ -7,8 +7,12 @@
 //      使用 Schema v2 filterList(listField: "data") 剔除 FeedAdvert/ListAd/Advert/Ad/AnswerListAd/CommentListAd/CommentAd，
 //      同时阻断 MorphAdHelper#resolve*、AnswerListWrapper#insertAdBrandToList、ShareFragment#showShareAd 与 AdFeedEggManager
 //   3. 搜索推广占位词、热点浮条、首页置顶热门横幅与热榜头图横幅清理 (AdvertHelper / InternalNotificationManager / RankFeedList / FeedTopHot)
-//   4. 界面精简 (纯非信息流控件): 隐藏“我的”页会员卡片 (VipEntranceView / MineAllVipAdapter) 与混合推广卡 (MineHybridView)、
-//      底栏小红点清零 (rx.o#b)、底栏突起推广背景隐藏 (BottomNavBgViewExploreA)、底栏会员/视频 Tab 隐藏 (when.argPathEquals + hideView)、
+//   4. 领现金 / 消费任务 / 金币倒计时 / 福利中心入口全面屏蔽:
+//      - 首页顶部导航栏领现金入口、首页首卡任务卡、首页与我的页右侧任务悬浮球 (UserTaskRepository#F/P、usertask/p#v、usertask/g0#G、a0#e)
+//      - 回答/短内容/视频页金币红包倒计时浮标 (CoinCountdownView#isSlotEligible、CoinCountdownController#fetchConfig)
+//      - 回答页商业红包插件、成长任务悬浮球与奖励中心进度图标 (AdRedPacketPlugin、FloatViewTaskManager、RewardCenterProgressIconView)
+//   5. 界面精简 (纯非信息流控件): 隐藏“我的”页会员卡片 (VipEntranceView / MineAllVipAdapter) 与混合推广卡 (MineHybridView)、
+//      底栏小红点清零 (rx.o#b)、底栏突起推广背景隐藏 (BottomNavBgViewExploreA)、底栏会员/视频/领现金 Tab 隐藏 (when.argPathEquals + hideView)、
 //      以及可选的“下一个回答”悬浮按钮隐藏 (默认关闭，可按需在详情页一键开启)。
 // 证据来源: 知乎_11.16.0.apks base.apk (SHA-256: 74feeb6b...12ebd7f) DEX 二进制头核验
 {
@@ -316,7 +320,7 @@
     },
     {
       id: "zhihu_bottom_nav_hide_vip_video_tabs",
-      comment: "BottomNavMenuView#e(rx.b)TabLayout$Tab (classes15.dex) 依据 rx.o.a (itemId) 精准隐藏底栏会员/视频非核心 Tab",
+      comment: "BottomNavMenuView#e(rx.b)TabLayout$Tab (classes15.dex) 依据 rx.o.a (itemId) 精准隐藏底栏会员/视频/领现金等非核心 Tab",
       find: {
         kind: "dexkit",
         searchPackages: ["com.zhihu.android.bottomnav.core"],
@@ -326,7 +330,9 @@
         paramCount: 1,
       },
       when: {
-        argPathEquals: { "0.a": ["market", "vip", "video", "zvideo", "kmarket"] },
+        argPathEquals: {
+          "0.a": ["market", "vip", "video", "zvideo", "kmarket", "coin", "gold", "cash", "welfare", "reward", "redpacket"],
+        },
       },
       timing: { phase: "after", installAt: "packageLoaded" },
       action: { type: "hideView", target: "return", field: "view", mode: "zeroSize" },
@@ -360,6 +366,151 @@
       timing: { phase: "after", installAt: "packageLoaded" },
       action: { type: "hideView", target: "this", mode: "gone" },
     },
+    // ==================== 5. 领现金 / 消费任务 / 金币倒计时 / 红包与奖励浮标 ====================
+    {
+      id: "zhihu_cash_task_sanitize_data",
+      comment: "UserTaskRepository#F(UserTaskData) (classes13.dex) 将 /consumption_events/10001 返回的领现金/消费任务数据置为 showType='none' 并清空顶栏图与悬浮球，顺畅落入 NONE 状态（不卡死首页正常侧边栏）",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.app.feed.ui2.usertask.UserTaskRepository",
+        method: "F",
+        paramTypes: ["com.zhihu.android.app.feed.ui2.usertask.model.UserTaskData"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "modifyArgs",
+        edits: [
+          { index: 0, op: "setField", field: "showType", value: "none" },
+          { index: 0, op: "setField", field: "navigationBarImageUrl", value: "" },
+          { index: 0, op: "setField", field: "router", value: "" },
+          { index: 0, op: "setField", field: "floatingBall", value: null },
+          { index: 0, op: "setField", field: "imageData", value: null },
+          { index: 0, op: "setField", field: "taskPrompt", value: null },
+        ],
+      },
+    },
+    {
+      id: "zhihu_cash_task_available_false",
+      comment: "UserTaskRepository#P()boolean (classes13.dex) 返回 false，告知业务层无可用领现金消费任务入口",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.app.feed.ui2.usertask.UserTaskRepository",
+        method: "P",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "zhihu_cash_task_home_ball_noop",
+      comment: "usertask.p#v(UserTaskData, String) (classes13.dex) 兜底阻止挂载首页领现金悬浮球视图",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.app.feed.ui2.usertask.p",
+        method: "v",
+        paramTypes: ["com.zhihu.android.app.feed.ui2.usertask.model.UserTaskData", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "zhihu_cash_task_mine_ball_noop",
+      comment: "usertask.g0#G() (classes13.dex) 兜底阻止挂载“我的”页领现金悬浮球视图",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.app.feed.ui2.usertask.g0",
+        method: "G",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "zhihu_home_top_promo_icon_null",
+      comment: "com.zhihu.android.a0#e()q0 (classes12.dex, zonfig 'feed_top_icon_res') 返回 null 屏蔽首页顶部运营/领现金活动图标",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.a0",
+        method: "e",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "zhihu_coin_countdown_ineligible",
+      comment: "CoinCountdownView#isSlotEligible(CoinSlotType, String)boolean (classes12.dex) 返回 false，原生走 disable() 关闭回答/视频页金币红包倒计时挂件",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.adbase.coin.CoinCountdownView",
+        method: "isSlotEligible",
+        paramTypes: ["com.zhihu.android.adbase.coin.CoinSlotType", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "zhihu_coin_countdown_fetch_noop",
+      comment: "CoinCountdownController#fetchConfig() (classes12.dex) 禁止金币中心配置拉取与倒计时心跳上报",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.adbase.coin.CoinCountdownController",
+        method: "fetchConfig",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "zhihu_answer_red_packet_plugin_noop",
+      comment: "AdRedPacketPlugin#Od(Bundle) (classes12.dex) 屏蔽回答页 0 元商业红包请求与卡片插入",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.ad.shortnative.zerored.AdRedPacketPlugin",
+        method: "Od",
+        paramTypes: ["android.os.Bundle"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "zhihu_growth_float_task_noop",
+      comment: "FloatViewTaskManager#b(Context, String) (classes2.dex) 阻止创建回答页成长领奖励悬浮球 AnswerActivityFloatView",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.growth.task.boarding.FloatViewTaskManager",
+        method: "b",
+        paramTypes: ["android.content.Context", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "zhihu_reward_center_icon_bind_noop",
+      comment: "RewardCenterProgressIconView#L(t, Integer) (classes7.dex) 阻止盐选福利中心进度圆环图标绑定数据与开启动画",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.vip_common.view.RewardCenterProgressIconView",
+        method: "L",
+        paramTypes: ["com.zhihu.android.vip_common.rewardcenter.t", "java.lang.Integer"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "zhihu_reward_center_icon_hide",
+      comment: "RewardCenterProgressIconView#<init>(Context, AttributeSet, int) (classes7.dex) 构造完成后零尺寸隐藏福利中心悬浮图标",
+      find: {
+        kind: "exact",
+        class: "com.zhihu.android.vip_common.view.RewardCenterProgressIconView",
+        method: "<init>",
+        paramTypes: ["android.content.Context", "android.util.AttributeSet", "int"],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: { type: "hideView", target: "this", mode: "zeroSize" },
+    },
+
+    // ==================== 6. 可选 UI 精简 (默认关闭，按需开启) ====================
     {
       id: "zhihu_next_answer_btn_hide",
       comment: "[可选UI精简] NextContentAnimationView#onAttachedToWindow() (classes3.dex) 移除回答页“下一个回答”悬浮按钮（默认关闭，可按需开启）",
