@@ -1,0 +1,87 @@
+// 天津地铁 (com.bwton.tjmetro) 3.0.19 (versionCode: 30019000) 规则包
+// 加固类型: 360 加固 (com.stub.StubApp + libjiagu*.so)
+// 证据来源: Root 环境 DexKitBridge 内存脱壳导出 DEX 反编译核验
+//   - classes_4040164.dex: AdSplashActivity#initAdv() / #goHome() / 字段 isInitAdv
+//   - classes_6009928.dex: AdManager#getAdByType / #getAdListByType / #getStationAdList / #cacheData
+// 说明:
+//   - 全部规则使用 timing.installAt = "attach"，等待 StubApp 解密挂载真实 DEX 后再安装
+//   - AdSplashActivity#init() 先完成隐私弹窗 checkAgreementDialog() 与引导页 isCheckGuide() 校验后才进入 initAdv()，故 hook initAdv() 不会破坏首次隐私协议与推送/deeplink解析
+//   - BannerAdvView / PopAdvView / FloatBannerAdvView / HomeFloatBannerAdvView / TJRideFragment / TJPayManageFragment / HomeFragmentNew / MineFragment 统一由 AdManager 获取广告，数据源返回 null/[] 后自动走 setVisibility(8) 隐藏分支
+{
+  schema: 1,
+  app: {
+    package: "com.bwton.tjmetro",
+    name: "天津地铁",
+    versionCodes: [30019000],
+    minEngine: 1,
+  },
+  hooks: [
+    {
+      id: "tjmetro_splash_init_adv_dk",
+      comment: "DexKit (attach) 定位 AdSplashActivity#initAdv() (KP-001): 置 isInitAdv=true 并调 goHome() 直达主页",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.bwton.tjmetro.activity.ad"],
+        methodUsingStrings: ["KP-001"],
+        returnType: "void",
+        paramCount: 0,
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "setField", field: "isInitAdv", value: true },
+          { op: "call", method: "goHome" },
+        ],
+      },
+    },
+    {
+      id: "tjmetro_ad_manager_get_by_type",
+      comment: "AdManager#getAdByType(String) (classes_6009928.dex) 数据源返回 null (覆盖开屏、弹窗 PopAdvView、横幅 BannerAdvView、乘车页等)",
+      find: {
+        kind: "exact",
+        class: "com.bwton.tjmetro.util.ad.AdManager",
+        method: "getAdByType",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "tjmetro_ad_manager_get_list_by_type",
+      comment: "AdManager#getAdListByType(String) (classes_6009928.dex) 返回空 ArrayList",
+      find: {
+        kind: "exact",
+        class: "com.bwton.tjmetro.util.ad.AdManager",
+        method: "getAdListByType",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: [] },
+    },
+    {
+      id: "tjmetro_ad_manager_get_station_list",
+      comment: "AdManager#getStationAdList(String, long) (classes_6009928.dex) 车站页广告返回空列表",
+      find: {
+        kind: "exact",
+        class: "com.bwton.tjmetro.util.ad.AdManager",
+        method: "getStationAdList",
+        paramTypes: ["java.lang.String", "long"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: [] },
+    },
+    {
+      id: "tjmetro_ad_manager_cache_noop",
+      comment: "AdManager#cacheData(Context, ArrayList) (classes_6009928.dex) 阻止写入 SP_NEW_AD_LIST 广告缓存",
+      find: {
+        kind: "exact",
+        class: "com.bwton.tjmetro.util.ad.AdManager",
+        method: "cacheData",
+        paramTypes: ["android.content.Context", "java.util.ArrayList"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+  ],
+}

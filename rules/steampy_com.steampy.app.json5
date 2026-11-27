@@ -1,0 +1,80 @@
+// SteamPY (com.steampy.app) 2.35.8 (versionCode: 138) 规则包
+// 加固类型: 360 加固 (com.stub.StubApp + libjiagu*.so)
+// 证据来源: Root 环境内存脱壳导出 DEX 反编译核验
+//   - classes_6511648.dex: SplashActivity#h() / #c() / #j() / 字段 a(long), b(Handler)
+//   - classes_6430864.dex: SplashCardManager#canShowInnerActivityCard() / #showInnerActivitySplashCard() / #showBetweenActivityCard()
+// 说明:
+//   - 全部规则必须使用 timing.installAt = "attach"，等待 StubApp.attachBaseContext 解密真实 DEX 挂载后再定位安装
+//   - SplashActivity#onCreate 为 @native (StubApp.interface11 抽取保护)，故不 hook onCreate，改用 steps 在 h() 清理 Handler 并调用 c() 立即跳转主页
+//   - ZeroBuyInfoActivity 中的激励视频 (loadRewardVideoAd / RewardVideoAD) 为用户主动点击观看，刻意保留放行
+{
+  schema: 1,
+  app: {
+    package: "com.steampy.app",
+    name: "SteamPY",
+    versionCodes: [138],
+    minEngine: 1,
+  },
+  hooks: [
+    {
+      id: "steampy_splash_load_skip_dk",
+      comment: "DexKit (attach) 定位 SplashActivity#h() (codeId=887904524): 清理 Handler(b) 并直接调用 c() 清除容器、启动 MainActivity 与 finish()",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.steampy.app.activity.common.splash"],
+        methodUsingStrings: ["887904524"],
+        returnType: "void",
+        paramCount: 0,
+        modifiers: ["private"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "setField", field: "a", value: 0 },
+          { op: "clearHandler", field: "b" },
+          { op: "call", method: "c" },
+        ],
+      },
+    },
+    {
+      id: "steampy_splash_card_can_show",
+      comment: "SplashCardManager#canShowInnerActivityCard()boolean (classes_6430864.dex) 阻止穿山甲插屏卡片在 Activity 内展示",
+      find: {
+        kind: "exact",
+        class: "com.steampy.app.util.csjad.SplashCardManager",
+        method: "canShowInnerActivityCard",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "steampy_splash_card_show_inner",
+      comment: "SplashCardManager#showInnerActivitySplashCard(Activity) (classes_6430864.dex) 跳过内页开屏卡片挂载",
+      find: {
+        kind: "exact",
+        class: "com.steampy.app.util.csjad.SplashCardManager",
+        method: "showInnerActivitySplashCard",
+        paramTypes: ["android.app.Activity"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "steampy_splash_card_show_between",
+      comment: "SplashCardManager#showBetweenActivityCard(Activity, Callback) (classes_6430864.dex) 跳过跨页开屏卡片",
+      find: {
+        kind: "exact",
+        class: "com.steampy.app.util.csjad.SplashCardManager",
+        method: "showBetweenActivityCard",
+        paramTypes: [
+          "android.app.Activity",
+          "com.steampy.app.util.csjad.SplashCardManager$Callback",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+  ],
+}

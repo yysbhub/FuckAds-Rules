@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "repo": "yysbhub/FuckAds-Rules",
+  "updatedAt": "2026-11-27",
+  "packs": [
+    {
+      "package": "com.autonavi.minimap",
+      "name": "高德地图",
+      "file": "rules/amap_com.autonavi.minimap.json5",
+      "ruleCount": 12,
+      "sha256": "bdef778dc485c8c4c1c0476bb2e47069570613d3f4ac3f4841821a81f636eb45",
+      "updatedAt": "2026-11-27",
+      "description": "冷启开屏/动态启动遮罩、实时开屏预请求、首页运营云控弹窗与 Banner 广告拦截",
+      "versionCodes": [
+        170000
+      ]
+    },
+    {
+      "package": "com.coolapk.market",
+      "name": "酷安",
+      "file": "rules/coolapk_com.coolapk.market.json5",
+      "ruleCount": 24,
+      "sha256": "f67077fddecd807479e23a94d3864c1348a99e0cec54df6793057cb3d1be8ecc",
+      "updatedAt": "2026-11-27",
+      "description": "冷/热启开屏、全信息流/帖子评论区优惠券条幅/评论卡片广告（纯 exact + attach，适配易盾）",
+      "versionCodes": [
+        2609291
+      ]
+    },
+    {
+      "package": "com.didapinche.booking",
+      "name": "嘀嗒出行",
+      "file": "rules/dida_com.didapinche.booking.json5",
+      "ruleCount": 14,
+      "sha256": "b414c9f693b18c383307196aabfec8a4fee484af9aa40259f72ef9c85069b657",
+      "updatedAt": "2026-11-27",
+      "description": "冷/热启开屏、首页营销弹窗与穿山甲/优量汇等聚合广告拦截",
+      "versionCodes": [
+        2026110401
+      ]
+    },
+    {
+      "package": "com.sdu.didi.psnger",
+      "name": "滴滴出行",
+      "file": "rules/didi_com.sdu.didi.psnger.json5",
+      "ruleCount": 7,
+      "sha256": "ac114c18c01151592cfe854fa87acf950fff44abd999e53cb9fd4dfd4774ebf2",
+      "updatedAt": "2026-11-27",
+      "description": "冷/热启开屏缓存快速退出、首页运营横幅与 AdPopUtil 营销弹窗拦截（保护司乘 IM 与行程悬浮窗）",
+      "versionCodes": [
+        1206091804
+      ]
+    },
+    {
+      "package": "com.dragon.read.oversea.gp",
+      "name": "番茄小说",
+      "file": "rules/fanqie_com.dragon.read.oversea.gp.json5",
+      "ruleCount": 37,
+      "sha256": "aaa4efed79859f5e6b0ffdb521cf4a7aba053edcaca977dd104e9f7b9c93a367",
+      "updatedAt": "2026-11-27",
+      "description": "开屏、阅读器底栏/插页/章末原生广告与信息流广告拦截（保留用户主动激励视频）",
+      "versionCodes": [
+        70732
+      ]
+    },
+    {
+      "package": "com.jingdong.app.mall",
+      "name": "京东",
+      "file": "rules/jd_com.jingdong.app.mall.json5",
+      "ruleCount": 8,
+      "sha256": "c4f003a22c80f0cfd74abe18966d8f240e0c153a1d175f15372d63677f465c30",
+      "updatedAt": "2026-11-27",
+      "description": "冷/热启开屏、首页浮层活动图标、XView/XView2 自动营销弹窗与推荐信息流付费广告数据源过滤",
+      "versionCodes": [
+        102160
+      ]
+    },
+    {
+      "package": "com.xiaomi.smarthome",
+      "name": "米家",
+      "file": "rules/mijia_com.xiaomi.smarthome.json5",
+      "ruleCount": 21,
+      "sha256": "666873c27f78144e477193489ce4d14fc94f9f24deff0e96f5cb6f172cbb4a62",
+      "updatedAt": "2026-11-27",
+      "description": "冷/热启开屏、首页与多进程插件页运营 Banner/弹窗拦截",
+      "versionCodes": [
+        11010706
+      ]
+    },
+    {
+      "package": "com.nasoft.socmark",
+      "name": "手机性能排行",
+      "file": "rules/socmark_com.nasoft.socmark.json5",
+      "ruleCount": 2,
+      "sha256": "8b3ca9c9a6fd7d863d7abc0d55861a0ed43b001bf09f024856b82f6e95c43a83",
+      "updatedAt": "2026-11-27",
+      "description": "8 个排行/对比/搜索页内淘宝/京东商品条幅广告拦截（保留数码好物页与正常更新）",
+      "versionCodes": [
+        232
+      ]
+    },
+    {
+      "package": "com.steampy.app",
+      "name": "SteamPY",
+      "file": "rules/steampy_com.steampy.app.json5",
+      "ruleCount": 4,
+      "sha256": "2ec8a94fca964b1b62e3d845a4c8a6c2bf66b2d65bd8ebf2e278c1491924a383",
+      "updatedAt": "2026-11-27",
+      "description": "冷/热启开屏、SplashCardManager 浮层与第三方聚合广告拦截（attach 模式）",
+      "versionCodes": [
+        138
+      ]
+    },
+    {
+      "package": "com.bwton.tjmetro",
+      "name": "天津地铁",
+      "file": "rules/tjmetro_com.bwton.tjmetro.json5",
+      "ruleCount": 5,
+      "sha256": "bf1eb5e9fdfba25a856b9f40699d465b24f810b928a7ac1fc3ecf16532083a9f",
+      "updatedAt": "2026-11-27",
+      "description": "冷/热启开屏、首页营销弹窗与聚合广告 SDK 拦截（attach 模式）",
+      "versionCodes": [
+        30019000
+      ]
+    },
+    {
+      "package": "com.taobao.idlefish",
+      "name": "闲鱼",
+      "file": "rules/xianyu_com.taobao.idlefish.json5",
+      "ruleCount": 13,
+      "sha256": "5842d41e7b9a5ac1b5cf70148627525699b05f08ae59edfc37463c4cea91a5f1",
+      "updatedAt": "2026-11-27",
+      "description": "冷/热启开屏及第三方聚合渠道、首页福利弹窗、CloudAd 营销横幅与 PopLayer 浮层拦截（保护闲鱼币激励视频）",
+      "versionCodes": [
+        502
+      ]
+    }
+  ]
+}

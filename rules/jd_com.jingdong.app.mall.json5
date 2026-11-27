@@ -1,0 +1,148 @@
+// 京东 (com.jingdong.app.mall) 15.6.0 (versionCode: 102160) 规则包
+// 加固情况: 无壳 (Split APKS base.apk 明文多 DEX，核心广告模块分布于 classes5.dex / classes6.dex / classes8.dex / classes9.dex)
+// 广告位测绘结论:
+//   1. 冷/热启动开屏广告 (SplashFragment / ADActivity / sw.c / BaseSplashView):
+//      sw.c#l(int) 返回 null 时冷启动走 SplashFragment#m(false) 原生清理通知，热启动 ADActivity 直接 finish()，零卡顿；
+//      sw.c#q(boolean) 返回 false 阻止后台下载开屏素材；BaseSplashView#t(...) 返回 null 兜底。
+//   2. 首页浮层活动图标 (FloatLayout):
+//      FloatLayout#Z(String) 返回 false 触发原生 E() 隐藏，FloatLayout#F(h, d) 替换为调用 E() 同时覆盖图片与 TN 浮层。
+//   3. 页面自动营销弹窗 (XView2 / XView):
+//      XView2#displayXView2() 仅阻止进页自动弹窗，保留用户主动触发的 displayXView2ById(...)；XView#autoShowXView() 阻止旧版自动弹窗。
+//   4. 推荐信息流商业广告卡片 (RecommendData#getRecommendList):
+//      数据源级 filterList 移除携带非空 client_exposal_url (RecommendViewHolder#onRecommendMoneyExpo 广告扣费曝光字段) 的广告条目，
+//      完整保留自然推荐商品 (client_exposal_url 为空字符串)。
+// 正常功能保护:
+//   - 不拦截 JDMessagePopManager (含咚咚客服消息提醒)
+//   - 不拦截收银台、支付、登录与深链跳转
+// 证据来源: 京东_15.6.0.apks base.apk (SHA-256: c3fc110a...152a48) 反编译源码与 DEX 二进制头校验
+{
+  schema: 1,
+  app: {
+    package: "com.jingdong.app.mall",
+    name: "京东",
+    versionCodes: [102160],
+    minEngine: 1,
+  },
+  hooks: [
+    // ==================== 1. 冷/热启动开屏广告 ====================
+    {
+      id: "jd_splash_data_null",
+      comment: "DexKit 定位 sw.c#l(int) (classes6.dex)，返回 null 让冷启动 SplashFragment 原生清理回调、热启动 ADActivity 立即 finish",
+      find: {
+        kind: "dexkit",
+        classUsingStrings: ["unShowSplash1231", "start_image_show_scan"],
+        methodUsingStrings: ["unShowSplash1231"],
+        paramTypes: ["int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "jd_splash_download_disable",
+      comment: "DexKit 定位 sw.c#q(boolean)boolean (classes6.dex)，阻止后台异步下载开屏广告图片与视频",
+      find: {
+        kind: "dexkit",
+        classUsingStrings: ["unShowSplash1231", "start_image_show_scan"],
+        returnType: "boolean",
+        paramTypes: ["boolean"],
+        modifiers: ["private"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "jd_splash_view_create_null",
+      comment: "DexKit 定位 BaseSplashView#t(BaseActivity, sw.d, int) (classes6.dex)，开屏视图工厂兜底返回 null",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.jingdong.app.mall.ad.view"],
+        classUsingStrings: ["unThreeD"],
+        methodUsingStrings: ["unThreeD"],
+        paramCount: 3,
+        modifiers: ["public", "static"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+
+    // ==================== 2. 首页浮层活动图标 (FloatLayout) ====================
+    {
+      id: "jd_home_float_quota_false",
+      comment: "DexKit 定位 FloatLayout#Z(String)boolean (classes5.dex)，频控判定返回 false 触发原生 E() 隐藏图片浮层",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.jingdong.app.mall.home.floor.view.floating"],
+        classUsingStrings: ["floatIconDisplay", "displayUIStyle"],
+        methodUsingStrings: ["home_float_show_times"],
+        returnType: "boolean",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "jd_home_float_bind_hide",
+      comment: "DexKit 定位 FloatLayout#F(h, d)void (classes5.dex)，直接调用原生 E() 清除并隐藏图片/TN 活动浮层",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.jingdong.app.mall.home.floor.view.floating"],
+        classUsingStrings: ["floatIconDisplay", "displayUIStyle"],
+        methodUsingStrings: ["floatIconDisplay", "displayUIStyle"],
+        returnType: "void",
+        paramCount: 2,
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "call", method: "E" },
+        ],
+      },
+    },
+
+    // ==================== 3. 页面自动营销弹窗 (XView2 / XView) ====================
+    {
+      id: "jd_xview2_auto_display_false",
+      comment: "XView2#displayXView2()boolean (classes8.dex) 仅屏蔽进页自动弹窗，保留用户主动触发的 displayXView2ById",
+      find: {
+        kind: "exact",
+        class: "com.jingdong.common.XView2.XView2",
+        method: "displayXView2",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "jd_xview_auto_show_noop",
+      comment: "XView#autoShowXView()void (classes8.dex) 屏蔽旧版 XView 自动营销弹窗",
+      find: {
+        kind: "exact",
+        class: "com.jingdong.common.XView.XView",
+        method: "autoShowXView",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // ==================== 4. 推荐信息流商业广告卡片过滤 (数据源级 filterList) ====================
+    {
+      id: "jd_recommend_feed_filter_ads",
+      comment: "RecommendData#getRecommendList() (classes9.dex) 数据源过滤含非空 client_exposal_url (广告扣费曝光字段) 的 RecommendItem",
+      find: {
+        kind: "exact",
+        class: "com.jingdong.common.recommend.entity.RecommendData",
+        method: "getRecommendList",
+        paramTypes: [],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "return",
+        mode: "remove",
+        itemFieldNotNull: ["client_exposal_url"],
+      },
+    },
+  ],
+}

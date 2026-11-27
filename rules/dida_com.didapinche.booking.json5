@@ -1,0 +1,212 @@
+// 嘀嗒出行 (com.didapinche.booking) 10.38.0 (versionCode: 2026110401) 规则包
+// 证据来源: D:\Desktop\codex\apks\work\dida\report.md
+{
+  schema: 1,
+  app: {
+    package: "com.didapinche.booking",
+    name: "嘀嗒出行",
+    versionCodes: [2026110401],
+    minEngine: 1,
+  },
+  hooks: [
+    {
+      id: "dida_splash_cold_switch",
+      comment: "DiDaTabMainActivity#D2()boolean (classes5.dex) 冷启动开屏总开关，返回 false 直接跳过挂载 SplashAdFragment 进入 S2()",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.tab.activity.DiDaTabMainActivity",
+        method: "D2",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "dida_splash_fragment_fallback",
+      comment: "SplashAdFragment#y2()void (classes4.dex) 兜底，调用宿主 o2() 置 a0=false 并发送 SplashDismissEvent(2)",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.home.fragment.SplashAdFragment",
+        method: "y2",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "setField", field: "a0", value: false },
+          { op: "call", method: "o2" },
+        ],
+      },
+    },
+    {
+      id: "dida_splash_hot_switch",
+      comment: "DiDaApplicationLike#isOneSecondOpenHotStartAdTest() (classes4.dex) 关闭热启开屏检测与预取",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.app.DiDaApplicationLike",
+        method: "isOneSecondOpenHotStartAdTest",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "dida_splash_hot_entry",
+      comment: "DiDaApplicationLike#checkNeedShowHotStartAd(Activity) (classes4.dex) 前后台切换检测拦截",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.app.DiDaApplicationLike",
+        method: "checkNeedShowHotStartAd",
+        paramTypes: ["android.app.Activity"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "dida_splash_hot_activity_block",
+      comment: "阻止直接拉起 HotStartActivity",
+      find: {
+        kind: "activity",
+        class: "com.didapinche.booking.home.activity.HotStartActivity",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "blockActivity" },
+    },
+    {
+      id: "dida_task_boot_ad_chain",
+      comment: "ra.e#o() (classes4.dex) 首页 boot_ad/strong_popup 广告任务链，必须 call m() 推进后续正常任务",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["ra"],
+        methodUsingStrings: ["home_bottom_carpool", "strong_popup"],
+        methodName: "o",
+        returnType: "void",
+        paramCount: 0,
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [{ op: "call", method: "m" }],
+      },
+    },
+    {
+      id: "dida_task_driver_fullscreen",
+      comment: "driver.n#o() (classes4.dex) 车主穿山甲全屏弹窗任务，call m() 推进任务链",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.home.controller.task.driver.n",
+        method: "o",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [{ op: "call", method: "m" }],
+      },
+    },
+    {
+      id: "dida_task_weekly_card",
+      comment: "DWeeklyCardAdTask#o() (classes4.dex) 顺风车周卡营销弹窗，call m() 推进任务链",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.home.controller.task.driver.DWeeklyCardAdTask",
+        method: "o",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [{ op: "call", method: "m" }],
+      },
+    },
+    {
+      id: "dida_strong_popup_main",
+      comment: "DiDaTabMainActivity#p3(String, AdEntityVO) (classes5.dex) 取消订单强弹窗 x1 拦截",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.tab.activity.DiDaTabMainActivity",
+        method: "p3",
+        paramTypes: ["java.lang.String", "com.didapinche.booking.entity.AdEntityVO"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "dida_strong_popup_home",
+      comment: "home.controller.l#q0(AdEntityVO) (classes4.dex) 打车订单强弹窗拦截",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.home.controller.l",
+        method: "q0",
+        paramTypes: ["com.didapinche.booking.entity.AdEntityVO"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "dida_strong_popup_passenger",
+      comment: "newpassengerhome.hepler.i#p0(AdEntityVO) (classes3.dex) 乘客首页强弹窗拦截",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.newpassengerhome.hepler.i",
+        method: "p0",
+        paramTypes: ["com.didapinche.booking.entity.AdEntityVO"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "dida_driver_v2_banner_cache",
+      comment: "DriverHomeV2AdCache#loadBanner() (classes3.dex) 清空车主 V2 顶部横幅缓存",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.newdriverhome.v2.DriverHomeV2AdCache",
+        method: "loadBanner",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "dida_feed_multistyle_new_filter",
+      comment: "MultiStyleNewAdapter#q(List) (classes3.dex) 数据源白名单过滤: 仅保留 multiStyleType in [7,15,16,17,18,19] 功能卡，剔除全部商业广告条目",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.newpassengerhome.adaptor.MultiStyleNewAdapter",
+        method: "q",
+        paramTypes: ["java.util.List"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "keep",
+        itemMethodEquals: {
+          getMultiStyleType: [7, 15, 16, 17, 18, 19],
+        },
+      },
+    },
+    {
+      id: "dida_feed_multistyle_legacy_filter",
+      comment: "MultiStyleAdapter#p(List) (classes4.dex) 数据源白名单过滤",
+      find: {
+        kind: "exact",
+        class: "com.didapinche.booking.home.adapter.MultiStyleAdapter",
+        method: "p",
+        paramTypes: ["java.util.List"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "keep",
+        itemMethodEquals: {
+          getMultiStyleType: [7, 15, 16, 17, 18, 19],
+        },
+      },
+    },
+  ],
+}

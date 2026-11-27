@@ -1,0 +1,53 @@
+# FuckAds-Rules
+
+[FuckAds](https://github.com/yysbhub/FuckAds) 通用声明式去广告 LSPosed 引擎的**公开规则库**（仅包含纯数据 `.json5` 规则包与索引 `index.json`，不包含任何可执行代码）。
+
+当前共收录 **11** 款应用，合计 **147** 条经过 DEX 反编译与二进制头校验的声明式规则。
+
+## 在 FuckAds 中一键导入
+
+1. 打开 **FuckAds** 主界面，点击 **「远端规则库」**。
+2. 仓库地址默认指向本仓库：
+   - **GitHub 直连**：`https://raw.githubusercontent.com/yysbhub/FuckAds-Rules/main/index.json`
+   - **jsDelivr 加速**：`https://cdn.jsdelivr.net/gh/yysbhub/FuckAds-Rules@main/index.json`
+   - **仓库简写**：直接填入 `yysbhub/FuckAds-Rules` 即可自动解析，并可在弹窗内一键切换直连 / jsDelivr / gh-proxy。
+3. 勾选需要的规则包（自动识别 `新规则` / `可更新` / `已最新`），点击 **「导入选中」** 批量同步。
+4. 在 LSPosed Manager 中为对应目标应用勾选 `FuckAds` 作用域，强行停止并重启目标应用即可生效。
+
+## 已收录规则包清单
+
+| 目标应用 | 包名 | 适配 versionCode | 规则数 | 规则文件 | 覆盖范围与保护说明 |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| 高德地图 | `com.autonavi.minimap` | `170000` | 12 | [amap_com.autonavi.minimap.json5](rules/amap_com.autonavi.minimap.json5) | 冷启开屏/动态启动遮罩、实时开屏预请求、首页运营云控弹窗与 Banner 广告拦截 |
+| 酷安 | `com.coolapk.market` | `2609291` | 24 | [coolapk_com.coolapk.market.json5](rules/coolapk_com.coolapk.market.json5) | 冷/热启开屏、全信息流/帖子评论区优惠券条幅/评论卡片广告（纯 exact + attach，适配易盾） |
+| 嘀嗒出行 | `com.didapinche.booking` | `2026110401` | 14 | [dida_com.didapinche.booking.json5](rules/dida_com.didapinche.booking.json5) | 冷/热启开屏、首页营销弹窗与穿山甲/优量汇等聚合广告拦截 |
+| 滴滴出行 | `com.sdu.didi.psnger` | `1206091804` | 7 | [didi_com.sdu.didi.psnger.json5](rules/didi_com.sdu.didi.psnger.json5) | 冷/热启开屏缓存快速退出、首页运营横幅与 AdPopUtil 营销弹窗拦截（保护司乘 IM 与行程悬浮窗） |
+| 番茄小说 | `com.dragon.read.oversea.gp` | `70732` | 37 | [fanqie_com.dragon.read.oversea.gp.json5](rules/fanqie_com.dragon.read.oversea.gp.json5) | 开屏、阅读器底栏/插页/章末原生广告与信息流广告拦截（保留用户主动激励视频） |
+| 京东 | `com.jingdong.app.mall` | `102160` | 8 | [jd_com.jingdong.app.mall.json5](rules/jd_com.jingdong.app.mall.json5) | 冷/热启开屏、首页浮层活动图标、XView/XView2 自动营销弹窗与推荐信息流付费广告数据源过滤 |
+| 米家 | `com.xiaomi.smarthome` | `11010706` | 21 | [mijia_com.xiaomi.smarthome.json5](rules/mijia_com.xiaomi.smarthome.json5) | 冷/热启开屏、首页与多进程插件页运营 Banner/弹窗拦截 |
+| 手机性能排行 | `com.nasoft.socmark` | `232` | 2 | [socmark_com.nasoft.socmark.json5](rules/socmark_com.nasoft.socmark.json5) | 8 个排行/对比/搜索页内淘宝/京东商品条幅广告拦截（保留数码好物页与正常更新） |
+| SteamPY | `com.steampy.app` | `138` | 4 | [steampy_com.steampy.app.json5](rules/steampy_com.steampy.app.json5) | 冷/热启开屏、SplashCardManager 浮层与第三方聚合广告拦截（attach 模式） |
+| 天津地铁 | `com.bwton.tjmetro` | `30019000` | 5 | [tjmetro_com.bwton.tjmetro.json5](rules/tjmetro_com.bwton.tjmetro.json5) | 冷/热启开屏、首页营销弹窗与聚合广告 SDK 拦截（attach 模式） |
+| 闲鱼 | `com.taobao.idlefish` | `502` | 13 | [xianyu_com.taobao.idlefish.json5](rules/xianyu_com.taobao.idlefish.json5) | 冷/热启开屏及第三方聚合渠道、首页福利弹窗、CloudAd 营销横幅与 PopLayer 浮层拦截（保护闲鱼币激励视频） |
+
+## 索引格式说明 (`index.json`)
+
+```json
+{
+  "schema": 1,
+  "repo": "yysbhub/FuckAds-Rules",
+  "updatedAt": "2026-11-27",
+  "packs": [
+    {
+      "package": "com.example.app",
+      "name": "示例应用",
+      "file": "rules/example_com.example.app.json5",
+      "versionCodes": [100],
+      "ruleCount": 5,
+      "sha256": "<LF UTF-8 SHA-256>",
+      "updatedAt": "2026-11-27",
+      "description": "简要说明"
+    }
+  ]
+}
+```

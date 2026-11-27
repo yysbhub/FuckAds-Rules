@@ -1,0 +1,185 @@
+// 闲鱼 (com.taobao.idlefish) 7.26.90 (versionCode: 502) 规则包
+// 加固情况: 无壳 (全量广告核心类未混淆，分布于 classes6.dex / classes7.dex)
+// 广告位测绘结论:
+//   1. 冷/热启动开屏广告与第三方开屏聚合 (CSJ/YLH/AdPlus): LaunchConfig / NewSplashAdOrange / SplashAdController / SplashAdShower
+//   2. 首页福利弹窗与云控营销横幅: BenefitHomePoplayer / XBenefitBanner
+//   3. 营销 PopLayer 浮层: PoplayerConfig#isValidConfig (采用 App 原生无障碍模式返回 false 的安全短路路径)
+// 正常功能保护:
+//   - 不拦截 com.taobao.idlefish.ads.FishAds (用户主动触发的闲鱼币激励视频广告)
+//   - 不拦截聊天、收银台、登录及深链路由；首页 DinamicX JSONObject 嵌套广告卡片需嵌套 JSON 键值过滤，当前 DSL 暂未直接覆盖，遵循禁止隐藏 View 原则如实留空
+// 证据来源: 闲鱼_7.26.90.apk (SHA-256: f6bf2afd...c0f144) 反编译源码与 DEX 二进制头校验
+{
+  schema: 1,
+  app: {
+    package: "com.taobao.idlefish",
+    name: "闲鱼",
+    versionCodes: [502],
+    minEngine: 1,
+  },
+  hooks: [
+    // ==================== 1. 冷/热启动开屏广告与第三方聚合开关 ====================
+    {
+      id: "xianyu_launch_close_advert",
+      comment: "LaunchConfig#isCloseAdvert() (classes7.dex) 原生关闭广告总闸返回 true，Advert 启动任务直接跳过开屏",
+      find: {
+        kind: "exact",
+        class: "com.taobao.idlefish.launcher.startup.performance.LaunchConfig",
+        method: "isCloseAdvert",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: true },
+    },
+    {
+      id: "xianyu_splash_cover_off",
+      comment: "NewSplashAdOrange#splashCoverOn() (classes6.dex) 关闭开屏遮罩层，避免冷启动等待超时",
+      find: {
+        kind: "exact",
+        class: "com.taobao.fleamarket.swtch.NewSplashAdOrange",
+        method: "splashCoverOn",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "xianyu_splash_hot_start_disable",
+      comment: "NewSplashAdOrange#disableHotStart() (classes6.dex) 原生热启动开屏关闭开关返回 true",
+      find: {
+        kind: "exact",
+        class: "com.taobao.fleamarket.swtch.NewSplashAdOrange",
+        method: "disableHotStart",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: true },
+    },
+    {
+      id: "xianyu_splash_third_csj_off",
+      comment: "NewSplashAdOrange#thirdCsjOn() (classes6.dex) 关闭穿山甲第三方开屏渠道",
+      find: {
+        kind: "exact",
+        class: "com.taobao.fleamarket.swtch.NewSplashAdOrange",
+        method: "thirdCsjOn",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "xianyu_splash_third_ylh_off",
+      comment: "NewSplashAdOrange#thirdYlhOn() (classes6.dex) 关闭优量汇第三方开屏渠道",
+      find: {
+        kind: "exact",
+        class: "com.taobao.fleamarket.swtch.NewSplashAdOrange",
+        method: "thirdYlhOn",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "xianyu_splash_third_adplus_off",
+      comment: "NewSplashAdOrange#thirdAdPlusOn() (classes6.dex) 关闭 AdPlus 第三方开屏渠道",
+      find: {
+        kind: "exact",
+        class: "com.taobao.fleamarket.swtch.NewSplashAdOrange",
+        method: "thirdAdPlusOn",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "xianyu_splash_load_cold_noop",
+      comment: "SplashAdController#loadSplashAd(Activity) (classes6.dex) 冷启动开屏请求兜底拦截，isSplashAdShowing 保持 false 正常放行首页动画",
+      find: {
+        kind: "exact",
+        class: "com.taobao.fleamarket.splashad.SplashAdController",
+        method: "loadSplashAd",
+        paramTypes: ["android.app.Activity"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "xianyu_splash_load_hot_noop",
+      comment: "SplashAdController#loadSplashAdHotStart() (classes6.dex) 热启动开屏请求兜底拦截",
+      find: {
+        kind: "exact",
+        class: "com.taobao.fleamarket.splashad.SplashAdController",
+        method: "loadSplashAdHotStart",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "xianyu_splash_load_toc_noop",
+      comment: "SplashAdController#loadToCSplashAd() (classes6.dex) 拦截分享回流触发的 ToC 开屏广告",
+      find: {
+        kind: "exact",
+        class: "com.taobao.fleamarket.splashad.SplashAdController",
+        method: "loadToCSplashAd",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "xianyu_splash_show_view_noop",
+      comment: "SplashAdShower#showSplashAd(Activity, View, boolean) (classes6.dex) 兜底阻止挂载开屏视图",
+      find: {
+        kind: "exact",
+        class: "com.taobao.fleamarket.splashad.SplashAdShower",
+        method: "showSplashAd",
+        paramTypes: ["android.app.Activity", "android.view.View", "boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // ==================== 2. 首页福利弹窗、云控横幅与营销 PopLayer ====================
+    {
+      id: "xianyu_home_benefit_poplayer_noop",
+      comment: "BenefitHomePoplayer#mayNeedShowBenefitPoplayer(JSONObject, Context) (classes6.dex) 屏蔽首页福利/引导活动弹窗",
+      find: {
+        kind: "exact",
+        class: "com.taobao.idlefish.benefit.poplayer.BenefitHomePoplayer",
+        method: "mayNeedShowBenefitPoplayer",
+        paramTypes: ["com.alibaba.fastjson.JSONObject", "android.content.Context"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "xianyu_benefit_banner_reset",
+      comment: "XBenefitBanner#setViewData(boolean, PaganiOutputResultDO) (classes6.dex) 回调原生 resetView() 收起 CloudAd 营销条幅并通知高度归零",
+      find: {
+        kind: "exact",
+        class: "com.taobao.idlefish.benefit.XBenefitBanner",
+        method: "setViewData",
+        paramTypes: ["boolean", "com.taobao.idlefish.benefit.bean.PaganiOutputResultDO"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "call", method: "resetView" },
+        ],
+      },
+    },
+    {
+      id: "xianyu_poplayer_config_invalid",
+      comment: "PoplayerConfig#isValidConfig(BaseConfigItem) (classes7.dex) 复用 App 无障碍模式原生返回 false 短路营销 PopLayer 浮层",
+      find: {
+        kind: "exact",
+        class: "com.taobao.idlefish.webview.poplayer.PoplayerConfig",
+        method: "isValidConfig",
+        paramTypes: ["com.alibaba.poplayer.trigger.BaseConfigItem"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+  ],
+}

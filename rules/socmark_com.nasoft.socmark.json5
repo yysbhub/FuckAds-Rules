@@ -1,0 +1,51 @@
+// 手机性能排行 (com.nasoft.socmark) 5.3.2 (versionCode: 232) 规则包
+// 加固情况: 无壳 (Application 为 com.nasoft.socmark.MyApplication，全量业务类位于 classes.dex)
+// 广告位测绘结论 (5.3.2):
+//   - 无开屏/插屏/激励视频/第三方聚合广告 SDK (原小米 MiMo SDK 已从本版移除，仅留死代码桩)
+//   - 存在 8 个核心排行/对比/搜索页的页内淘宝/京东商品条幅广告 (R.layout.layout_banner_ad):
+//     CompareActivity / CompareMultiActivity / CompareMulti2Activity / SearchScoreActivity /
+//     SearchSocActivity / SearchCpuActivity / SearchGpuActivity / SearchCameraActivity
+// 正常功能保护:
+//   - 不拦截 UpdateFragment#f0() (正常版本更新检查)
+//   - 不拦截 DigitalGoodsFragment (用户主动浏览的数码好物页) 与 ze#A(String) (用户主动点击的京东购买跳转)
+//   - 不拦截 SearchScoreActivity 筛选参数 advname 及 /tet 辅助工具库
+// 证据来源: 手机性能排行_5.3.2.apk (SHA-256: bfb2ffc6...f7c178) classes.dex 反编译源码与 DEX 二进制头校验
+{
+  schema: 1,
+  app: {
+    package: "com.nasoft.socmark",
+    name: "手机性能排行",
+    versionCodes: [232],
+    minEngine: 1,
+  },
+  hooks: [
+    // ==================== 页内电商条幅广告 (R.layout.layout_banner_ad) ====================
+    {
+      id: "socmark_banner_ad_fetch_noop",
+      comment: "wa#d(int, Consumer) (classes.dex) 仅被 8 个页面用于按 adpos(1/2/3/4/10/13) 拉取页内条幅广告，拦截后不再发出广告请求",
+      find: {
+        kind: "exact",
+        class: "wa",
+        method: "d",
+        paramTypes: ["int", "io.reactivex.functions.Consumer"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "socmark_banner_ad_render_noop",
+      comment: "DexKit 定位 ze#v(ViewGroup, DigitalGood) (classes.dex) 唯一加载 R.layout.layout_banner_ad 的渲染入口，跨版本抗混淆兜底",
+      find: {
+        kind: "dexkit",
+        classUsingStrings: ["请求此物品链接超时", "是否取消下载", "去手动授权"],
+        returnType: "void",
+        paramTypes: [
+          "android.view.ViewGroup",
+          "com.nasoft.socmark.common.datamodel.DigitalGood",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+  ],
+}

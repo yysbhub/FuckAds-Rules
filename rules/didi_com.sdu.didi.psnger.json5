@@ -1,0 +1,122 @@
+// 滴滴出行 (com.sdu.didi.psnger) 6.9.18 (versionCode: 1206091804) 规则包
+// 加固情况: 无壳 (多 DEX 明文，核心广告模块分布于 classes.dex / classes4.dex / classes8.dex)
+// 广告位测绘结论:
+//   1. 冷/热启动开屏广告: com.didi.ad.splash.e (QuickSplashShow.prepare 读缓存判定为 false 时原生立即释放空 SplashResource，零卡顿)
+//   2. 首页运营横幅 Banner: com.didi.carhailing.component.homebanner.proxy.HomeBannerProxyPresenter (supper_banner_data)
+//   3. 首页/业务页/全局运营弹窗: com.didi.sdk.util.advertisement.c (AdPopUtil#homePop / businessHomePop / superPop -> pas_notice_webview)
+// 正常功能保护:
+//   - 不拦截 AdPopUtil.a(FragmentActivity) (didipas_im_notice 司乘 IM 通知)
+//   - 不拦截 com.didi.onefloat (行程中导航/ETA 悬浮窗) 与出行订单/安全/支付相关弹窗
+// 证据来源: 滴滴出行_6.9.18.apk (SHA-256: 33156550...57fbf4) 反编译源码与 DEX 二进制头校验
+{
+  schema: 1,
+  app: {
+    package: "com.sdu.didi.psnger",
+    name: "滴滴出行",
+    versionCodes: [1206091804],
+    minEngine: 1,
+  },
+  hooks: [
+    // ==================== 1. 冷/热启动开屏广告 (com.didi.ad.splash) ====================
+    {
+      id: "didi_splash_cache_unavailable",
+      comment: "DexKit 定位 com.didi.ad.splash.e#a()boolean (classes.dex)，返回 false 让 QuickSplashShow 走原生无广告快速退出路径",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.didi.ad.splash"],
+        classUsingStrings: ["splash_cache_available", "splash_cache_contains_super_white"],
+        methodUsingStrings: ["splash_cache_available"],
+        returnType: "boolean",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "didi_splash_super_white_disable",
+      comment: "DexKit 定位 com.didi.ad.splash.e#b()boolean (classes.dex)，关闭超级白名单开屏强制展示标志",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.didi.ad.splash"],
+        classUsingStrings: ["splash_cache_available", "splash_cache_contains_super_white"],
+        methodUsingStrings: ["splash_cache_contains_super_white"],
+        returnType: "boolean",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "didi_splash_cache_write_noop",
+      comment: "DexKit 定位 com.didi.ad.splash.e#a(List)void (classes.dex)，阻止开屏素材写入本地缓存",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.didi.ad.splash"],
+        classUsingStrings: ["splash_cache_available", "splash_cache_contains_super_white"],
+        returnType: "void",
+        paramTypes: ["java.util.List"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // ==================== 2. 首页运营横幅 Banner ====================
+    {
+      id: "didi_home_banner_render_noop",
+      comment: "DexKit 定位 HomeBannerProxyPresenter#a(List, Bundle)void (classes4.dex)，屏蔽首页 supper_banner_data 营销横幅",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.didi.carhailing.component.homebanner.proxy"],
+        classUsingStrings: ["supper_banner_data", "banner_one_one_new"],
+        returnType: "void",
+        paramTypes: ["java.util.List", "android.os.Bundle"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // ==================== 3. 首页/业务页/全局运营弹窗 (AdPopUtil -> pas_notice_webview) ====================
+    {
+      id: "didi_ad_home_popup_noop",
+      comment: "DexKit 定位 AdPopUtil#b()void (classes8.dex) homePop，仅拦截 pas_notice_webview 首页营销弹窗，不影响司乘 IM 通知",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.didi.sdk.util.advertisement"],
+        classUsingStrings: ["AdPopUtil", "homePop() isFirstHomePop"],
+        methodUsingStrings: ["homePop() isFirstHomePop", "pas_notice_webview"],
+        returnType: "void",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "didi_ad_business_popup_noop",
+      comment: "DexKit 定位 AdPopUtil#a(String)void (classes8.dex) businessHomePop，拦截各出行子业务页营销弹窗",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.didi.sdk.util.advertisement"],
+        classUsingStrings: ["AdPopUtil", "businessHomePop() menuId="],
+        methodUsingStrings: ["businessHomePop() menuId=", "pas_notice_webview"],
+        returnType: "void",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "didi_ad_super_popup_noop",
+      comment: "DexKit 定位 AdPopUtil#c()void (classes8.dex) superPop，拦截全局运营强弹窗",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["com.didi.sdk.util.advertisement"],
+        classUsingStrings: ["AdPopUtil", "superPop()"],
+        methodUsingStrings: ["superPop()", "global_biz"],
+        returnType: "void",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+  ],
+}

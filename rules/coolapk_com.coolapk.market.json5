@@ -1,0 +1,375 @@
+// 酷安 (com.coolapk.market) 16.6.4 (versionCode: 2609291) 规则包
+// 加固说明: 网易易盾 (com.netease.nis.wrapper.MyApplication, VER="7.6.1_848")，
+//   内存中解密 DEX 抹除了前 4 字节 "dex\n" 魔数，调用 DexKit 会触发 libdexkit.so SIGABRT；
+//   因此本规则包全部采用 exact / activity 精确签名定位 + installAt: "attach"，严禁使用 dexkit。
+// 反作弊规避 (defpackage/m54): 不触碰 Feed#getDetailSponsorCard / getHotSponsorCard 与 "FuckCoolapkR"。
+// 证据来源: 经 root /proc/pid/mem 提取的 10 个解密 business DEX 反编译源码 (coolapk_03 / coolapk_04)。
+{
+  schema: 1,
+  app: {
+    package: "com.coolapk.market",
+    name: "酷安",
+    versionCodes: [2609291],
+    minEngine: 1,
+  },
+  hooks: [
+    // ==================== 1. 开屏广告与热启动插屏总闸 (lo5 / jh9 / MainActivity / ActionManagerCompat) ====================
+    {
+      id: "coolapk_splash_should_show",
+      comment: "lo5#m51525(Context, C9631, String)boolean (coolapk_03) 开屏广告展示总开关，返回 false 让调用方走自己的关闭回调与正常进首页流程",
+      find: {
+        kind: "exact",
+        class: "lo5",
+        method: "\u052e",
+        paramTypes: ["android.content.Context", "\u0211", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "coolapk_splash_force_disable",
+      comment: "lo5#m51524()boolean (coolapk_03) 关闭调试强制开屏开关",
+      find: {
+        kind: "exact",
+        class: "lo5",
+        method: "\u052c",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "coolapk_splash_realtime_disable",
+      comment: "jh9#m47814()boolean (coolapk_04) 禁止冷/热启动实时拉取开屏",
+      find: {
+        kind: "exact",
+        class: "jh9",
+        method: "\u0864",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "coolapk_resume_splash_int_zero",
+      comment: "jh9#m47805()int (coolapk_04) 热启动恢复广告策略返回 0(关闭)",
+      find: {
+        kind: "exact",
+        class: "jh9",
+        method: "\u07a4",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: 0 },
+    },
+    {
+      id: "coolapk_resume_all_disable",
+      comment: "jh9#getSplashAdOnAllResume()boolean (coolapk_04) 全局后台切回开屏返回 false",
+      find: {
+        kind: "exact",
+        class: "jh9",
+        method: "\u07a2",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "coolapk_resume_main_disable",
+      comment: "jh9#getSplashAdOnMainResume()boolean (coolapk_04) 主页切回开屏返回 false",
+      find: {
+        kind: "exact",
+        class: "jh9",
+        method: "\u07a3",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "coolapk_resume_interstitial_entry",
+      comment: "lo5#m51526(Activity, String, String)void (coolapk_03) 兜底屏蔽切后台恢复插屏/开屏拉起",
+      find: {
+        kind: "exact",
+        class: "lo5",
+        method: "\u052f",
+        paramTypes: ["android.app.Activity", "java.lang.String", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "coolapk_main_resume_interstitial",
+      comment: "MainActivity#m26086(String, String)void (coolapk_03) 屏蔽主页热启动插屏拉起",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.main.MainActivity",
+        method: "\u08c2",
+        paramTypes: ["java.lang.String", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "coolapk_action_start_splash",
+      comment: "ActionManagerCompat#m15946(Activity, C9631, boolean, Integer, String)void (coolapk_03) 屏蔽直接跳转 SplashAdActivity",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.manager.ActionManagerCompat",
+        method: "\u0882",
+        paramTypes: ["android.app.Activity", "\u0211", "boolean", "java.lang.Integer", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "coolapk_block_splash_activity",
+      comment: "兜底阻止启动独立 SplashAdActivity",
+      find: {
+        kind: "activity",
+        class: "com.coolapk.market.view.splash.SplashAdActivity",
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "blockActivity" },
+    },
+
+    // ==================== 2. 信息流 / 搜索 / 瀑布流 / 动态详情赞助广告 ====================
+    {
+      id: "coolapk_feed_filter_sponsor_entities",
+      comment: "EntityAdHelper#mo17392(List, boolean)List (coolapk_04) 从数据源列表过滤 sponsorCard/sponsorFeed/sponsorArticleNews/feedDetailReplySponsorCard/sponsorForSearch/sponsorMiniCard",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.ad.EntityAdHelper",
+        method: "\u037f",
+        paramTypes: ["java.util.List", "boolean"],
+      },
+      timing: { phase: "after", installAt: "attach" },
+      action: {
+        type: "filterList",
+        target: "return",
+        mode: "remove",
+        itemMethodEquals: {
+          getEntityTemplate: [
+            "sponsorCard",
+            "sponsorFeed",
+            "sponsorArticleNews",
+            "feedDetailReplySponsorCard",
+            "sponsorForSearch",
+            "sponsorMiniCard",
+            "sponsorForFeedDetail",
+          ],
+        },
+      },
+    },
+    {
+      id: "coolapk_detail_sponsor_card_filter",
+      comment: "FeedDetailFragmentV8#m9309(FeedDetailFragmentV8, List, List)Unit (target_2) 在帖子正文(ENTITY_TYPE_BOTTOM)与评论区之间仅保留 HolderItem，彻底剔除任意模板的 detailSponsorCard(含酷安专属优惠劵条状卡片) 且不触碰 m54 检测",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.feed.reply.FeedDetailFragmentV8",
+        method: "\u075a",
+        paramTypes: [
+          "com.coolapk.market.view.feed.reply.FeedDetailFragmentV8",
+          "java.util.List",
+          "java.util.List",
+        ],
+      },
+      timing: { phase: "before", installAt: "attach" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 1,
+        mode: "keep",
+        itemClassIn: [
+          "com.coolapk.market.model.AutoValue_HolderItem",
+          "com.coolapk.market.model.HolderItem",
+        ],
+      },
+    },
+    {
+      id: "coolapk_article_detail_sponsor_filter",
+      comment: "FeedArticleDetailFragment#m9253(FeedArticleDetailFragment, List, List)Unit (target_2) 图文详情页仅保留 HolderItem，剔除 detailSponsorCard",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.feed.reply.FeedArticleDetailFragment",
+        method: "\u0715",
+        paramTypes: [
+          "com.coolapk.market.view.feed.reply.FeedArticleDetailFragment",
+          "java.util.List",
+          "java.util.List",
+        ],
+      },
+      timing: { phase: "before", installAt: "attach" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 1,
+        mode: "keep",
+        itemClassIn: [
+          "com.coolapk.market.model.AutoValue_HolderItem",
+          "com.coolapk.market.model.HolderItem",
+        ],
+      },
+    },
+    {
+      id: "coolapk_anything_detail_sponsor_filter",
+      comment: "AnythingListDetailFragment#m5208(AnythingListDetailFragment, List, List)Unit (target_2) 清单详情页仅保留 HolderItem，剔除 detailSponsorCard",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.anylist.AnythingListDetailFragment",
+        method: "\u0109",
+        paramTypes: [
+          "com.coolapk.market.view.anylist.AnythingListDetailFragment",
+          "java.util.List",
+          "java.util.List",
+        ],
+      },
+      timing: { phase: "before", installAt: "attach" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 1,
+        mode: "keep",
+        itemClassIn: [
+          "com.coolapk.market.model.AutoValue_HolderItem",
+          "com.coolapk.market.model.HolderItem",
+        ],
+      },
+    },
+    {
+      id: "coolapk_reply_vm_sponsor_card_null",
+      comment: "tzd#m32984(Entity)Entity (target_2) 将 ReplyListV13ViewModel 中的 hotSponsorCard 与 noticeSponsorCard 统一置 null(不触碰 Feed#getHotSponsorCard)",
+      find: {
+        kind: "exact",
+        class: "tzd",
+        method: "\u078a",
+        paramTypes: ["com.coolapk.market.model.Entity"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "coolapk_reply_vm_hot_reply_filter",
+      comment: "tzd#m32985(List)List (target_2) 过滤热评区广告卡片",
+      find: {
+        kind: "exact",
+        class: "tzd",
+        method: "\u078b",
+        paramTypes: ["java.util.List"],
+      },
+      timing: { phase: "after", installAt: "attach" },
+      action: {
+        type: "filterList",
+        target: "return",
+        mode: "remove",
+        itemMethodEquals: {
+          getEntityTemplate: [
+            "sponsorCard",
+            "sponsorFeed",
+            "sponsorArticleNews",
+            "feedDetailReplySponsorCard",
+            "sponsorForSearch",
+            "sponsorMiniCard",
+            "sponsorForFeedDetail",
+          ],
+        },
+      },
+    },
+    {
+      id: "coolapk_feed_ad_slot_null",
+      comment: "EntityAdHelper#m17404(Entity)bu5 (coolapk_04) 信息流与动态详情广告槽键返回 null(触发 C2152 自动移除且不触发 m54 反作弊检测，同时不影响用户主动点击的去擦亮激励视频)",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.ad.EntityAdHelper",
+        method: "\u0795",
+        paramTypes: ["com.coolapk.market.model.Entity"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "coolapk_feed_delay_load_noop",
+      comment: "EntityAdHelper#m17396(Entity, boolean)void (coolapk_04) 禁止信息流/详情页延迟加载广告位",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.ad.EntityAdHelper",
+        method: "\u078c",
+        paramTypes: ["com.coolapk.market.model.Entity", "boolean"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "coolapk_ad_loader_disable",
+      comment: "AdLoaderFactory#m17489(String)boolean (coolapk_04) 禁止创建任何商业广告加载器",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.ad.scope.AdLoaderFactory",
+        method: "\u0528",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "coolapk_scope_ad_load_noop",
+      comment: "ScopeAdManager#m17511(bu5, Map)void (coolapk_04) 禁止 ScopeAdManager 加载广告数据",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.ad.scope.ScopeAdManager",
+        method: "\u0588",
+        paramTypes: ["bu5", "java.util.Map"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+
+    // ==================== 3. 插屏与节点悬浮/弹窗广告 ====================
+    {
+      id: "coolapk_block_interstitial_activity",
+      comment: "阻止启动 InterstitialAdActivity",
+      find: {
+        kind: "activity",
+        class: "com.coolapk.market.view.ad.interstitial.InterstitialAdActivity",
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "blockActivity" },
+    },
+    {
+      id: "coolapk_entity_interstitial_noop",
+      comment: "EntityInterstitialAdHelper#m19102(Entity)void (coolapk_04) 禁止卡片列表插屏弹窗",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.cardlist.EntityInterstitialAdHelper",
+        method: "\u052f",
+        paramTypes: ["com.coolapk.market.model.Entity"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "coolapk_node_floating_ad_noop",
+      comment: "BaseNodePageActivity#mo26775(InterstitialAd, boolean, Function0)void (coolapk_03) 禁止应用/数码/话题页顶部/底部悬浮条广告",
+      find: {
+        kind: "exact",
+        class: "com.coolapk.market.view.node.BaseNodePageActivity",
+        method: "\u0783",
+        paramTypes: ["com.coolapk.market.model.InterstitialAd", "boolean", "kotlin.jvm.functions.Function0"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "coolapk_node_interstitial_cooldown_bypass",
+      comment: "p17#m55534(Context, String)long (coolapk_04) 返回未来时间戳，使全部插屏与 AdDialog 判定处于冷却期内",
+      find: {
+        kind: "exact",
+        class: "p17",
+        method: "\u037f",
+        paramTypes: ["android.content.Context", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: 9999999999999 },
+    },
+  ],
+}
