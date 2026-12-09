@@ -1,0 +1,383 @@
+// 应用中心 (红魔/努比亚系统应用) — FuckAds 声明式去广告规则包 (Schema v2)
+// 样本: 应用中心_4.9.2.012309.apk | package: cn.nubia.neostore | versionCode: 20020 | versionName: 4.9.2.012309
+// SHA-256: 05003776939f818d8eaeef35d0c4e0a909ae1a69176c99faeedad10188c5e616
+// 加固状态: 未加固 (Application=cn.nubia.neostore.AppContext, CoreComponentFactory, 3 个明文 DEX)，全量 installAt="packageLoaded"
+// 说明:
+//   - 前 21 条默认启用: 覆盖全局广告/洗量总开关、搜索/轮播原生广告零超时关闭、开屏秒过、五类插屏弹窗、右下角悬浮广告挂件、SSP/聚合 SDK 初始化及下载页推荐广告。
+//   - 后 5 条默认关闭 (enabled: false): 面向红魔系统应用的可选自身更新弹窗与后台静默自更新拦截；均不影响「应用更新」页正常更新其他已安装 App。
+{
+  schema: 2,
+  app: {
+    package: "cn.nubia.neostore",
+    name: "应用中心 (红魔/努比亚)",
+    versionCodes: [20020],
+    minEngine: 2,
+  },
+  hooks: [
+    // =========================================================================
+    // 一、全局配置与模式广告总开关（8 条，默认启用）
+    // =========================================================================
+    {
+      id: "config_disable_ad_sdk_access",
+      comment: "classes.dex ConfigMgrImp#M0() (字段 x = AdPositionSdkAccess) 返回 false，关闭 BusinessRequestorImp 20 处接口的 AdRequestInfo/AdExtendInfo 请求及 SSP 广告总入口",
+      find: {
+        kind: "exact",
+        class: "cn.nubia.neostore.model.ConfigMgrImp",
+        method: "M0",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "config_disable_local_ad_recommend",
+      comment: "classes.dex ConfigMgrImp#g() (SharedPreferences 键 localAdRecommend) 返回 false，全局关闭开屏/浮窗/原生/插屏/详情页本地广告推荐开关",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["cn.nubia.neostore.model"],
+        methodUsingStrings: ["localAdRecommend"],
+        methodUsingStringsExact: true,
+        returnType: "boolean",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "config_disable_ad_wash",
+      comment: "classes.dex ConfigMgrImp#B0() (字段 I = AdWashEnable) 返回 false，全局禁用商业洗量/下载链路劫持 (AdWash)",
+      find: {
+        kind: "exact",
+        class: "cn.nubia.neostore.model.ConfigMgrImp",
+        method: "B0",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "config_clear_search_result_ad_slot",
+      comment: "classes.dex ConfigMgrImp#C0() (NATIVE_AD_SLOT_ID_FOR_SEARCH_RESULT) 返回空串，使 NeoSearchResultFragment 将 mShouldLoadNativeAd 置 false，零超时直出搜索结果",
+      find: {
+        kind: "exact",
+        class: "cn.nubia.neostore.model.ConfigMgrImp",
+        method: "C0",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: "" },
+    },
+    {
+      id: "config_clear_realtime_search_ad_slot",
+      comment: "classes.dex ConfigMgrImp#i0() (NATIVE_AD_SLOT_ID_FOR_REAL_TIME_SEARCH) 返回空串，使 NeoRealTimeSearchFragment 跳过广告 RxJava 合并直接出联想词，零超时等待",
+      find: {
+        kind: "exact",
+        class: "cn.nubia.neostore.model.ConfigMgrImp",
+        method: "i0",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: "" },
+    },
+    {
+      id: "mode_disable_sdk_ad",
+      comment: "classes.dex f2.e#s() (normal 模式 supportSdkAd) 返回 false，同步关闭搜索结果、实时联想、首页轮播大图 (r1.a#g) 与微缩横幅 (r1.a#h) 全部原生广告位",
+      find: {
+        kind: "exact",
+        class: "f2.e",
+        method: "s",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "mode_disable_ad_wash",
+      comment: "classes.dex f2.e#m() (normal 模式 AdWash 门控) 返回 false，阻断洗量曝光/点击/下载/安装上报链路",
+      find: {
+        kind: "exact",
+        class: "f2.e",
+        method: "m",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "mode_disable_search_promo_hint",
+      comment: "classes.dex f2.e#u() (normal 模式搜索框推广占位词门控) 返回 false，阻止顶部搜索栏轮播推广词 (CustomSearchView#setHint)",
+      find: {
+        kind: "exact",
+        class: "f2.e",
+        method: "u",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+
+    // =========================================================================
+    // 二、开屏广告与冷启秒过（2 条，默认启用）
+    // =========================================================================
+    {
+      id: "splash_instant_skip_to_home",
+      comment: "classes.dex SplashActivity#onCreate(Bundle) 后立即调用 SplashActivity#o() 直跳 HomeActivity 并零动画 finish()，跳过 2s 倒计时与全部开屏广告，保留未成年人/深链/推送分流",
+      find: {
+        kind: "exact",
+        class: "cn.nubia.neostore.ui.start.SplashActivity",
+        method: "onCreate",
+        paramTypes: ["android.os.Bundle"],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "call", method: "o", paramTypes: [] },
+        ],
+      },
+    },
+    {
+      id: "splash_block_ssp_load",
+      comment: "classes.dex SplashFragment#k0(z1.d, boolean, long) 兜底阻断 SSP 开屏广告请求",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["cn.nubia.neostore.ui.start"],
+        methodUsingStrings: ["got ad view - ", "splash fragment status error"],
+        methodUsingStringsExact: true,
+        returnType: "void",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 三、全页插屏弹窗与首页悬浮广告挂件（5 条，默认启用）
+    // =========================================================================
+    {
+      id: "home_block_popup_ad_entry",
+      comment: "classes.dex HomeActivity#loadPopupAd() 阻断首页启动、隐私确认后及切换底部 Tab 触发的插屏广告拉取",
+      find: {
+        kind: "exact",
+        class: "cn.nubia.neostore.ui.main.HomeActivity",
+        method: "loadPopupAd",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "popup_ad_helper_block_request",
+      comment: "classes.dex y1.x1#d() (PopupAdHelper#loadPopupAd) 阻断插屏展位网络请求 (request_ad_popup_exhibition)",
+      find: {
+        kind: "dexkit",
+        excludePackages: ["android", "androidx", "java", "javax", "kotlin", "kotlinx", "com.google", "com.bytedance", "com.qq", "com.baidu", "com.kwad", "com.anythink"],
+        methodUsingStrings: ["request_ad_popup_exhibition", "loadPopupAd - "],
+        methodUsingStringsExact: true,
+        returnType: "void",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "popup_ad_fragment_block_show",
+      comment: "classes.dex PopupAdFragment#P0(FragmentManager, t0, s0) 兜底阻断推荐页/游戏页/应用页/排行榜/个人页五类插屏弹窗展示",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["cn.nubia.neostore.ui.popupad"],
+        methodUsingStrings: ["AdPopupFragment", "has show"],
+        methodUsingStringsExact: true,
+        returnType: "void",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "float_pot_block_load",
+      comment: "classes.dex FloatPotView#k(String) 阻断主页面右下角悬浮广告挂件数据加载",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["cn.nubia.neostore.ui.main.view"],
+        methodUsingStrings: ["loadData-type:", "FloatPotView"],
+        methodUsingStringsExact: true,
+        returnType: "void",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "float_pot_block_show",
+      comment: "classes.dex FloatPotView#m(r0) 兜底阻断悬浮广告挂件响应渲染",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["cn.nubia.neostore.ui.main.view"],
+        methodUsingStrings: ["onResponse-noData", "onResponse-banner: "],
+        methodUsingStringsExact: true,
+        returnType: "void",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 四、SSP / 聚合广告 SDK、广告位拉取、洗量与下载页推广（6 条，默认启用）
+    // =========================================================================
+    {
+      id: "ssp_block_sdk_init",
+      comment: "classes.dex z1.b#j(Context) (AdManagerProxy#init) 阻断欢聚 SSP 及 TopOn/穿山甲/广点通/百度/快手聚合广告 SDK 初始化",
+      find: {
+        kind: "dexkit",
+        excludePackages: ["android", "androidx", "java", "javax", "kotlin", "kotlinx", "com.google", "com.bytedance", "com.qq", "com.baidu", "com.kwad", "com.anythink"],
+        methodUsingStrings: ["AdManagerProxy", "init APP_ID: "],
+        methodUsingStringsExact: true,
+        returnType: "void",
+        paramTypes: ["android.content.Context"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "ssp_block_insert_ad_request",
+      comment: "classes.dex z1.b#z(InsertAd, AdListener) 阻断 SSP 插屏广告拉取",
+      find: {
+        kind: "dexkit",
+        excludePackages: ["android", "androidx", "java", "javax", "kotlin", "kotlinx", "com.google", "com.bytedance", "com.qq", "com.baidu", "com.kwad", "com.anythink"],
+        methodUsingStrings: ["reqInsertAdException : ", "AdManagerProxy"],
+        methodUsingStringsExact: true,
+        returnType: "void",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "ssp_block_native_position_load",
+      comment: "classes.dex z1.d#v(Activity, z1.g) (AdPosition#loadData) 阻断原生广告位拉取",
+      find: {
+        kind: "dexkit",
+        excludePackages: ["android", "androidx", "java", "javax", "kotlin", "kotlinx", "com.google", "com.bytedance", "com.qq", "com.baidu", "com.kwad", "com.anythink"],
+        methodUsingStrings: ["loadData mAdId: ", "AdInfFactory.getInstance() is null"],
+        methodUsingStringsExact: true,
+        returnType: "void",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "ssp_block_insert_position_load",
+      comment: "classes.dex z1.d#w(Activity, z1.g) (AdPosition#loadInsertData) 阻断插屏广告位拉取",
+      find: {
+        kind: "dexkit",
+        excludePackages: ["android", "androidx", "java", "javax", "kotlin", "kotlinx", "com.google", "com.bytedance", "com.qq", "com.baidu", "com.kwad", "com.anythink"],
+        methodUsingStrings: ["loadInsertData mAdId: ", "AdPosition"],
+        methodUsingStringsExact: true,
+        returnType: "void",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "ad_wash_block_request",
+      comment: "classes.dex c2.d#A(boolean, c2.b) (AdWashManager#requestWash) 兜底阻断商业洗量 SDK 请求",
+      find: {
+        kind: "dexkit",
+        excludePackages: ["android", "androidx", "java", "javax", "kotlin", "kotlinx", "com.google", "com.bytedance", "com.qq", "com.baidu", "com.kwad", "com.anythink"],
+        methodUsingStrings: ["requestWash not attached, return", "request wash: "],
+        methodUsingStringsExact: true,
+        returnType: "void",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "download_page_block_recommend_ads",
+      comment: "classes.dex RecommendAdsView#j(c3) 阻断下载管理页（正在下载/已下载）底部的推广应用广告位",
+      find: {
+        kind: "dexkit",
+        searchPackages: ["cn.nubia.neostore.view"],
+        methodUsingStrings: ["requestRecommendData()-topicTypeEnum:"],
+        methodUsingStringsExact: true,
+        returnType: "void",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 五、[可选] 屏蔽红魔应用中心自身更新弹窗与静默自更新（5 条，全部默认关闭）
+    // 不影响「应用更新」页更新其他已安装 App (UpdateSoftActivity/CheckUpdateService)
+    // =========================================================================
+    {
+      id: "opt_block_auto_self_update_check",
+      comment: "[可选-推荐] 仅屏蔽应用中心启动/后台/JS 自动检测自身更新 (utils.a#y arg[1]==false)，阻止自动弹窗与静默下载，同时保留「设置→检测新版本」手动检测 (arg[1]==true)",
+      enabled: false,
+      find: {
+        kind: "dexkit",
+        searchPackages: ["cn.nubia.neostore.utils"],
+        methodUsingStrings: ["app_update_notify"],
+        methodUsingStringsExact: true,
+        returnType: "void",
+        paramTypes: ["android.app.Activity", "boolean"],
+      },
+      when: {
+        argEquals: { "1": false },
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "opt_block_self_update_dialog_all",
+      comment: "[可选-彻底屏蔽] 直接拦截应用中心「发现新版本」更新弹窗 (AppUpdateFragment#show)，自动与手动检测均不再弹出",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "cn.nubia.neostore.ui.usercenter.AppUpdateFragment",
+        method: "show",
+        paramTypes: ["androidx.fragment.app.FragmentManager", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "opt_block_self_upgrade_activity",
+      comment: "[可选-彻底屏蔽] 拦截应用中心新版 APK 下载完成后拉起的独立更新安装弹窗页 (UpgradeActivity)",
+      enabled: false,
+      find: {
+        kind: "activity",
+        class: "cn.nubia.neostore.UpgradeActivity",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "blockActivity" },
+    },
+    {
+      id: "opt_disable_self_upgrade_silent_download",
+      comment: "[可选-防静默自更] 禁止应用中心在后台静默下载自身新版 APK (ConfigMgrImp#y selfUpgradeSilentDownload 返回 false)",
+      enabled: false,
+      find: {
+        kind: "dexkit",
+        searchPackages: ["cn.nubia.neostore.model"],
+        methodUsingStrings: ["selfUpgradeSilentDownload mSilentDownloadAcl: "],
+        methodUsingStringsExact: true,
+        returnType: "boolean",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_disable_self_upgrade_silent_install",
+      comment: "[可选-防静默自更] 禁止应用中心退后台 (BaseFragmentActivity#onStop) 或下载完成时静默覆盖安装自身新版 (utils.a#A installSilence)",
+      enabled: false,
+      find: {
+        kind: "dexkit",
+        searchPackages: ["cn.nubia.neostore.utils"],
+        methodUsingStrings: ["AppUpdateManager installSilence"],
+        methodUsingStringsExact: true,
+        returnType: "void",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+  ],
+}
