@@ -1,0 +1,419 @@
+// 中国联通 12.10 — FuckAds 声明式去广告规则包 (Schema v1)
+// 样本: 中国联通_12.10.apk | package: com.sinovatech.unicom.ui | versionCode: 186 | versionName: 12.10
+// SHA-256: 9affe92cb029733f1a856ee2e01063a2326d476ff25ed1e8edeba2759a3f9192
+// 加固状态: 梆梆加固企业版 (SecNeo/Bangcle: AW/AP + libDexHelper.so，运行期代码池重定位 code_off >= fileSize)
+// 定位策略: 全量 exact / activity + installAt="attach"（不启用 dexkit，规避代码重定位扫描风险，业务类未混淆）
+// 保护边界: 完整保留隐私协议、深链跳转、首页返回顶部按钮、正常版本更新以及用户主动点击的激励视频 (VideoHandler / loadVido)
+{
+  schema: 1,
+  app: {
+    package: "com.sinovatech.unicom.ui",
+    name: "中国联通",
+    versionCodes: [186],
+  },
+  hooks: [
+    // =========================================================================
+    // 一、冷启动与热启动开屏广告（4 条）
+    // =========================================================================
+    {
+      id: "cold_splash_skip_to_main",
+      comment: "dex2 WelcomeClient#loadKaiPingData() 在隐私协议与 updateDefaultMenu 之后调用，直接执行 goMain() 秒进主页并跳过全部冷启开屏广告",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.basic.ui.activity.WelcomeClient",
+        method: "loadKaiPingData",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "call", method: "goMain", paramTypes: [] },
+        ],
+      },
+    },
+    {
+      id: "cold_splash_block_cache_preload",
+      comment: "dex3 ManagerWelcome#loadAdvCache() 阻断后台预缓存开屏广告素材",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.basic.ui.manager.ManagerWelcome",
+        method: "loadAdvCache",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "hot_splash_block_advertise_activity",
+      comment: "dex2 AdvertiseActivty (启动日志: 是否冷启动=2) 由 BaseActivity#comeHome 切回前台拉起，拦截热启开屏 Activity 而不影响 comeHome 其余逻辑",
+      find: {
+        kind: "activity",
+        class: "com.sinovatech.unicom.basic.ui.activity.AdvertiseActivty",
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "blockActivity" },
+    },
+    {
+      id: "hot_splash_block_adv_switch_time",
+      comment: "dex2 MainActivity#checkAdvSwitchTime() 阻断主界面广告切换时间窗口检测",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.basic.ui.activity.MainActivity",
+        method: "checkAdvSwitchTime",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 二、首页与各 Tab 福利弹窗、WebView 营销遮罩及横幅浮窗（8 条）
+    // =========================================================================
+    {
+      id: "home_block_fuli_tanchuang",
+      comment: "dex2 MainActivity#loadFuliTanchuang() 阻断首页/服务/商城/我的各 Tab 福利弹窗初始化",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.basic.ui.activity.MainActivity",
+        method: "loadFuliTanchuang",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "fuli_block_pop_ad_webview",
+      comment: "dex3 ManagerMainFuli#initPopAdWebview(RelativeLayout, int) 阻断全屏营销弹窗 PBWebView (Config_HomePopUpUrl_Key) 创建",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.basic.ui.manager.ManagerMainFuli",
+        method: "initPopAdWebview",
+        paramTypes: ["android.widget.RelativeLayout", "int"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "fuli_block_pop_webview_visible",
+      comment: "dex3 ManagerMainFuli#setWvlayoutVisible(PopWebViewEvent, RelativeLayout) 阻断 PopWebViewEvent 触发显示营销遮罩",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.basic.ui.manager.ManagerMainFuli",
+        method: "setWvlayoutVisible",
+        paramTypes: [
+          "com.sinovatech.unicom.basic.eventbus.PopWebViewEvent",
+          "android.widget.RelativeLayout",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "home_block_banner_float_ad",
+      comment: "dex3 HomeTanchuangUtils#createFloat(Activity, String, JSONObject, String) 阻断「首页横幅广告」悬浮弹窗创建",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.basic.ui.utils.HomeTanchuangUtils",
+        method: "createFloat",
+        paramTypes: [
+          "android.app.Activity",
+          "java.lang.String",
+          "org.json.JSONObject",
+          "java.lang.String",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "js_block_home_web_alert_popup",
+      comment: "dex4 HomeWebAlertJsPlugin#loadWebView(String) 阻断 H5 JSBridge 触发的首页 WebView 营销弹窗",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.fuchuang.HomeWebAlertJsPlugin",
+        method: "loadWebView",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "js_block_home_pop_notice",
+      comment: "dex4 HomePopNoticJsPlugin#onExec() 阻断 H5 JSBridge 触发的首页弹窗公告",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.fuchuang.HomePopNoticJsPlugin",
+        method: "onExec",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "js_block_float_window_create",
+      comment: "dex4 FloatwindowJsPlugin#createWindow(AppCompatActivity, String) 阻断 H5 JSBridge 创建营销悬浮窗",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.fuchuangs.jsplugin.FloatwindowJsPlugin",
+        method: "createWindow",
+        paramTypes: ["android.support.v7.app.AppCompatActivity", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "js_block_float_window_show",
+      comment: "dex4 FloatwindowJsPlugin#showWindow() 兜底阻断营销悬浮窗展示",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.fuchuangs.jsplugin.FloatwindowJsPlugin",
+        method: "showWindow",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 三、首页与活动页右下角悬浮挂件（4 条，保留返回顶部按钮）
+    // =========================================================================
+    {
+      id: "home_block_xuanfuchuang_set_data",
+      comment: "dex2 UnicomXuanFuChuangManager#setData(HomeMergeFuChuangEntity) 阻断首页活动悬浮挂件图片加载与展示，保留 addBackToTop 返回顶部",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.basic.ui.home.manager.UnicomXuanFuChuangManager",
+        method: "setData",
+        paramTypes: ["com.sinovatech.unicom.basic.ui.home.entity.HomeMergeFuChuangEntity"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "home_block_xuanfuchuang_cache_show",
+      comment: "dex2 UnicomXuanFuChuangManager#setXuanFuChuangCacheAndShow(HomeMergeFuChuangEntity) 阻断首页悬浮挂件缓存渲染",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.basic.ui.home.manager.UnicomXuanFuChuangManager",
+        method: "setXuanFuChuangCacheAndShow",
+        paramTypes: ["com.sinovatech.unicom.basic.ui.home.entity.HomeMergeFuChuangEntity"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "fuchuang_block_load_data",
+      comment: "dex4 ManagerFuchuang#loadData(String, String) 阻断活动/H5 页右侧任务悬浮挂件接口拉取 (getFuchuangUrl)",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.fuchuang.ManagerFuchuang",
+        method: "loadData",
+        paramTypes: ["java.lang.String", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "fuchuang_block_set_ui_data",
+      comment: "dex4 ManagerFuchuang#setUIData(HuoDongEntity) 兜底阻断活动悬浮挂件渲染",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.fuchuang.ManagerFuchuang",
+        method: "setUIData",
+        paramTypes: ["com.sinovatech.unicom.separatemodule.fuchuang.ManagerFuchuang$HuoDongEntity"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 四、应用市场好评诱导与满意度调查弹窗（4 条）
+    // =========================================================================
+    {
+      id: "rating_block_pingjia_show",
+      comment: "dex3 PingjiaDialogManager#show(...) 阻断福利提醒/应用市场好评引导弹窗入口",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.appscore.PingjiaDialogManager",
+        method: "show",
+        paramTypes: [
+          "android.app.Activity",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "rating_block_pingjia_dialog",
+      comment: "dex3 PingjiaDialogManager#showDialog(...) 阻断好评弹窗对话框展示",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.appscore.PingjiaDialogManager",
+        method: "showDialog",
+        paramTypes: [
+          "android.app.Activity",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "rating_block_pingjia_market",
+      comment: "dex3 PingjiaDialogManager#showGoShiChangDialog(Activity, String) 阻断跳转应用市场评分弹窗",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.appscore.PingjiaDialogManager",
+        method: "showGoShiChangDialog",
+        paramTypes: ["android.app.Activity", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "rating_block_manyidu_dialog",
+      comment: "dex3 ManYiDuDialogFragment#showSafe(FragmentManager) 阻断服务满意度评价弹窗",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.basic.ui.pingjia.ManYiDuDialogFragment",
+        method: "showSafe",
+        paramTypes: ["android.support.v4.app.FragmentManager"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 五、嵌入式广告视图与穿山甲/优量汇/联通自有被动广告（9 条，保留激励视频）
+    // =========================================================================
+    {
+      id: "ad_view_block_unicom_ad_view",
+      comment: "dex3 UnicomAdView#initData(AdConfigEntity) 阻断通用嵌入式广告位图片加载",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.advtise.view.UnicomAdView",
+        method: "initData",
+        paramTypes: ["com.sinovatech.unicom.separatemodule.advtise.bean.AdConfigEntity"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "pangle_block_splash",
+      comment: "dex3 PangleAdmanger#loadSplash(...) 阻断穿山甲开屏广告加载",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.advtise.admanager.PangleAdmanger",
+        method: "loadSplash",
+        paramTypes: [
+          "android.view.ViewGroup",
+          "long",
+          "com.sinovatech.unicom.separatemodule.advtise.service.IAdInterface$ISplashAdCallBack",
+          "com.sinovatech.unicom.separatemodule.advtise.service.IAdInterface$IAdClickListener",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "pangle_block_banner",
+      comment: "dex3 PangleAdmanger#loadBanner(...) 阻断穿山甲 Banner 广告加载",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.advtise.admanager.PangleAdmanger",
+        method: "loadBanner",
+        paramTypes: ["com.sinovatech.unicom.separatemodule.advtise.service.IAdInterface$IBannerAdCallBack"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "pangle_block_draw",
+      comment: "dex3 PangleAdmanger#loadDraw(...) 阻断穿山甲 Draw 视频流广告加载",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.advtise.admanager.PangleAdmanger",
+        method: "loadDraw",
+        paramTypes: ["com.sinovatech.unicom.separatemodule.advtise.service.IAdInterface$IDrawCallBack"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "pangle_block_interaction",
+      comment: "dex3 PangleAdmanger#loadInteraction(...) 阻断穿山甲插屏广告加载",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.advtise.admanager.PangleAdmanger",
+        method: "loadInteraction",
+        paramTypes: ["com.sinovatech.unicom.separatemodule.advtise.service.IAdInterface$IInteractionCallBack"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "ylh_block_splash",
+      comment: "dex3 YLHAdmanger#loadSplash(...) 阻断优量汇开屏广告加载",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.advtise.admanager.YLHAdmanger",
+        method: "loadSplash",
+        paramTypes: [
+          "android.view.ViewGroup",
+          "long",
+          "com.sinovatech.unicom.separatemodule.advtise.service.IAdInterface$ISplashAdCallBack",
+          "com.sinovatech.unicom.separatemodule.advtise.service.IAdInterface$IAdClickListener",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "unicom_ad_block_splash",
+      comment: "dex3 UnicomAdmanger#loadSplash(...) 阻断联通自有开屏广告加载",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.advtise.admanager.UnicomAdmanger",
+        method: "loadSplash",
+        paramTypes: [
+          "android.view.ViewGroup",
+          "long",
+          "com.sinovatech.unicom.separatemodule.advtise.service.IAdInterface$ISplashAdCallBack",
+          "com.sinovatech.unicom.separatemodule.advtise.service.IAdInterface$IAdClickListener",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "js_ad_block_banner_handler",
+      comment: "dex3 BannerHandler#exec() 阻断 H5 JSBridge Banner 广告调用（不触碰 VideoHandler 激励视频）",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.advtise.jsplugin.BannerHandler",
+        method: "exec",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "js_ad_block_draw_handler",
+      comment: "dex3 DrawHandler#exec() 阻断 H5 JSBridge Draw 信息流广告调用",
+      find: {
+        kind: "exact",
+        class: "com.sinovatech.unicom.separatemodule.advtise.jsplugin.DrawHandler",
+        method: "exec",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+  ],
+}

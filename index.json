@@ -159,6 +159,18 @@
       ]
     },
     {
+      "package": "com.sinovatech.unicom.ui",
+      "name": "中国联通",
+      "file": "rules/unicom_com.sinovatech.unicom.ui.json5",
+      "ruleCount": 29,
+      "sha256": "df627573d04a00cb294d7515d2994e761eefdd98c48d9dd43386d1258c4aa3d1",
+      "updatedAt": "2026-12-09",
+      "description": "冷/热启开屏 (WelcomeClient/AdvertiseActivty)、全 Tab 福利与 WebView 营销弹窗、首页/活动浮窗、好评与满意度弹窗及穿山甲/优量汇/自有被动广告拦截（纯 exact + activity + attach，适配梆梆企业版，完整保留激励视频）",
+      "versionCodes": [
+        186
+      ]
+    },
+    {
       "package": "com.taobao.idlefish",
       "name": "闲鱼",
       "file": "rules/xianyu_com.taobao.idlefish.json5",
