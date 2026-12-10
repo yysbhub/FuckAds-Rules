@@ -1,17 +1,17 @@
-// 米游社 — FuckAds 声明式去广告规则包 (Schema v2)
+// 米游社 — FuckAds 声明式去广告规则包 (Schema v3)
 // 样本: 米游社_2.102.1.apk | package: com.mihoyo.hyperion | versionCode: 2102001 | versionName: 2.102.1
 // SHA-256: 3913269a4823c260a9dcb6d7ec5af090016b3a7989dc9251ddd6b55bed2a5155
 // 加固状态: 未加固 (Application=com.mihoyo.hyperion.app.HyperionApplication, CoreComponentFactory, 14 个明文 DEX)，全量 installAt="packageLoaded"
 // 说明:
 //   - 前 13 条默认启用: 覆盖开屏广告与后台素材拉取、青少年模式弹窗、首页全屏运营弹窗、推送通知引导弹窗、底栏气泡/提示浮窗、评论引导气泡、论坛列表横幅及搜索页横幅。
-//   - 后 4 条默认关闭 (enabled: false): 可选隐藏底栏消息未读数字角标、消息 Tab 小红点与底栏中间发帖加号图标（含自定义测量消除右侧留白）。
+//   - 后 5 条默认关闭 (enabled: false): 可选隐藏底栏消息未读数字角标、消息 Tab 小红点、底栏中间发帖加号图标（含自定义测量消除右侧留白）及消息页左上角小扫帚一键清理未读图标。
 {
-  schema: 2,
+  schema: 3,
   app: {
     package: "com.mihoyo.hyperion",
     name: "米游社",
     versionCodes: [2102001],
-    minEngine: 2,
+    minEngine: 3,
   },
   hooks: [
     // =========================================================================
@@ -202,7 +202,7 @@
     },
 
     // =========================================================================
-    // 四、可选界面精简：消息红点与底栏加号（4 条，默认关闭）
+    // 四、可选界面精简与增强：消息红点、底栏加号与一键清理未读（5 条，默认关闭）
     // =========================================================================
     {
       id: "opt_miyoushe_message_number_badge_hide",
@@ -273,6 +273,64 @@
         type: "steps",
         ops: [
           { op: "setField", field: "a", value: 0 },
+        ],
+      },
+    },
+    {
+      id: "opt_miyoushe_message_clear_unread_btn",
+      comment: "【可选，默认关闭，需 FuckAds v1.2.0+ / minEngine=3】classes14.dex HyperMessageTabFragment#onViewCreated(View, Bundle) 后向 headerContainerLayout (0x7f0a060b) 镜像 notificationSettingsBtn (0x7f0a0c7b) 左上角注入小扫帚图标并自适应深浅色；点击确认后通过 Hm.b#c() (Retrofit Hm.c) 异步调用 suspend 接口 /notification/api/v2/clearUserAllUnread 清空未读通知并刷新消息页计数",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.message.tab.HyperMessageTabFragment",
+        method: "onViewCreated",
+        paramTypes: ["android.view.View", "android.os.Bundle"],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: {
+        type: "injectView",
+        target: "arg",
+        argIndex: 0,
+        containerIdName: "headerContainerLayout",
+        tag: "fuckads_miyoushe_clear_unread_btn",
+        mirrorSiblingIdName: "notificationSettingsBtn",
+        mirrorAxis: "horizontal",
+        sizeDp: 20,
+        paddingHorizontalDp: 16,
+        contentDescription: "清理全部未读通知",
+        icon: {
+          viewportWidth: 24,
+          viewportHeight: 24,
+          paths: [
+            "M19.36,2.72L20.78,4.14L15.06,9.85C16.13,11.39 16.28,13.24 15.38,14.44L9.06,8.12C10.26,7.22 12.11,7.37 13.65,8.44L19.36,2.72M5.93,17.57C3.92,15.56 2.69,13.16 2.35,10.92L7.23,8.83L14.67,16.27L12.58,21.15C10.34,20.81 7.94,19.58 5.93,17.57Z",
+          ],
+        },
+        tint: {
+          mirrorFromIdName: "notificationSettingsBtn",
+          light: "#FF222324",
+          dark: "#FFE6E6E6",
+          followForceDark: true,
+        },
+        confirmDialog: {
+          title: "清理未读消息",
+          message: "确定将全部未读通知标记为已读吗？",
+          positiveText: "清理",
+          negativeText: "取消",
+        },
+        onClick: [
+          {
+            op: "callSuspend",
+            staticClass: "Hm.b",
+            staticFactoryMethod: "c",
+            method: "a",
+            onSuccess: [
+              { op: "call", method: "refreshInteractAndNotificationsUnreadNumber", paramTypes: [] },
+              { op: "toast", text: "已清理全部未读通知" },
+            ],
+            onError: [
+              { op: "toast", text: "清理未读失败，请稍后重试" },
+            ],
+          },
         ],
       },
     },
