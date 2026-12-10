@@ -1,0 +1,191 @@
+// 米游社 (com.mihoyo.hyperion) 2.102.1 (versionCode: 2102001) Schema v2 规则包
+// 基线: 14 个明文 DEX；Application=com.mihoyo.hyperion.app.HyperionApplication；未发现常见加固壳/聚合广告 SDK。
+// APK SHA-256: 3913269a4823c260a9dcb6d7ec5af090016b3a7989dc9251ddd6b55bed2a5155
+// 类、方法、参数、字段名均通过原始 DEX 头与 dexdump 交叉核验；仅支持此版本。
+// 不修改青少年模式状态、登录/实名、隐私协议、支付、分享、正常更新或消息已读状态。
+// 可选规则默认关闭，可在 FuckAds 规则详情中分别启用。
+{
+  schema: 2,
+  app: {
+    package: "com.mihoyo.hyperion",
+    name: "米游社",
+    versionCodes: [2102001],
+    minEngine: 2,
+  },
+  hooks: [
+    // 开屏：仅在宿主完成启动后跳过展示，复用原无广告回调，不重写初始化/导航。
+    {
+      id: "miyoushe_splash_material_return_empty",
+      comment: "classes2.dex NewSplashManager#o() 是 SplashActivity 开屏素材选择器；返回 null 使 w(int) 走宿主原生无素材分支，调用回调 a(0)，再由宿主原回调完成初始化与主页/首次设置导航。不改任务栈、不修改账号状态、不调用空 Function0。源码 splash/a.java:156-200,263-295",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.splash.a",
+        method: "o",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "miyoushe_splash_show_callback_skip",
+      comment: "classes2.dex SplashActivity$b 真实字段 a:SplashActivity；仅 b=true（宿主已收尾）时跳过广告展示与跳转按钮绑定；不代替首次展示入口的正常收尾。源码 SplashActivity.java:163-211",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.splash.SplashActivity$b",
+        method: "b",
+        paramTypes: ["com.mihoyo.hyperion.splash.bean.SplashDisPlayBean"],
+      },
+      when: { fieldEquals: { "a.b": true } },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "miyoushe_splash_delay_callback_skip",
+      comment: "classes2.dex SplashActivity$b#a(long) 仅当真实字段 a.b=true 时跳过完成后的延迟广告回调；b=false 时保留宿主 a(0)/g5/Y4/v5 收尾。源码 SplashActivity.java:169-211",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.splash.SplashActivity$b",
+        method: "a",
+        paramTypes: ["long"],
+      },
+      when: { fieldEquals: { "a.b": true } },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // 青少年开启提示与运营入口。
+    {
+      id: "miyoushe_teenage_tips_dialog_skip",
+      comment: "classes2.dex TeenageTipsDialog.Companion 实为 teenage.ui.a$a#a(Activity)；在占用标志、埋点与 Dialog.show 前返回；仅跳过开启提示，不修改账号模式/频控/已知悉记录。源码 teenage/ui/a.java:74-84",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.teenage.ui.a$a",
+        method: "a",
+        paramTypes: ["android.app.Activity"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "miyoushe_home_operation_popup_skip",
+      comment: "classes14.dex HomePopupDialogActivity$a#a(AppCompatActivity,PopupBean) 在共享占用、已展示记录、startActivityForResult 前返回；不触发下载/关注/路由。源码 main/popup/HomePopupDialogActivity.java:75-93",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.main.popup.HomePopupDialogActivity$a",
+        method: "a",
+        paramTypes: [
+          "androidx.appcompat.app.AppCompatActivity",
+          "com.mihoyo.hyperion.main.popup.bean.PopupBean",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "miyoushe_home_operation_bubble_skip",
+      comment: "classes14.dex PostPublishBubbleView#g(BubbleBean) 为服务端运营气泡专用展示入口；不影响 G8 登录/实名/发帖路由，也不影响 messagebubble 新消息提醒。源码 main/home/views/PostPublishBubbleView.java:210-222",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.main.home.views.PostPublishBubbleView",
+        method: "g",
+        paramTypes: ["com.mihoyo.hyperion.main.entities.BubbleBean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // 仅清理广告数据，不删除正常游戏页/关键词/帖子。
+    {
+      id: "miyoushe_forum_banner_list_filter",
+      comment: "classes14.dex HomeListForumPageView#H0(ArrayList) 在普通/攻略论坛列表中插入专用 DiscussBannerBean(真实 Cl.a)；仅移除此轮播卡，保留帖子/置顶内容。源码 HomeListForumPageView.java:389-411，HomeDiscussBannerView.java:69-84",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.main.home.version2.forum.HomeListForumPageView",
+        method: "H0",
+        paramTypes: ["java.util.ArrayList"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemClassIn: ["Cl.a"],
+      },
+    },
+    {
+      id: "miyoushe_search_banner_data_filter",
+      comment: "classes2.dex search.b$d.l(String,List,String,SearchInfo) 真实参数 3 为 SearchRecommendNewWord$SearchInfo；仅清空 banners(event_list)，保留 game_map/gameName/keyword_list 与正常搜索页。源码 search/b.java:413-438、search/entities/SearchRecommendNewWord.java:25-103",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.search.b$d",
+        method: "l",
+        paramTypes: [
+          "java.lang.String",
+          "java.util.List",
+          "java.lang.String",
+          "com.mihoyo.hyperion.search.entities.SearchRecommendNewWord$SearchInfo",
+        ],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "modifyArgs",
+        edits: [{ index: 3, op: "setField", field: "banners", value: [] }],
+      },
+    },
+
+    // [可选] 消息红点与底栏加号：默认关闭，支持分别开启。
+    {
+      id: "opt_miyoushe_message_number_badge_hide",
+      enabled: false,
+      comment: "[可选] classes14.dex HomeRadioButton#r(int) 为消息 Tab 数字角标专用显示方法；仅显示计数置 0，不清空通知读取/已读状态。源码 HomeRadioButton.java:497-518、HyperionMainActivity.java:2676-2691",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.main.views.HomeRadioButton",
+        method: "r",
+        paramTypes: ["int"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "modifyArgs",
+        edits: [{ index: 0, op: "set", value: 0 }],
+      },
+    },
+    {
+      id: "opt_miyoushe_message_small_dot_hide",
+      enabled: false,
+      comment: "[可选] classes14.dex HyperionMainActivity#b2(boolean) 原回调后隐藏消息 Tab 专用 mSmallDot；不拦截共享 HomeRadioButton.D，不影响“我的”Tab。源码 HyperionMainActivity.java:2631-2643、HomeRadioButton.java:143-190",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.main.HyperionMainActivity",
+        method: "b2",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: {
+        type: "hideView",
+        target: "this",
+        childIdName: "mSmallDot",
+        mode: "gone",
+      },
+    },
+    {
+      id: "opt_miyoushe_bottom_post_plus_hide",
+      enabled: false,
+      comment: "[可选] classes14.dex HyperionMainActivity#J4() 完成底栏初始化后隐藏 mHomePageIvPost；父容器固定 45dp，invisible 保持其余 Tab 位置，不拦截 G8/I8 发帖路由。资源 ID=0x7f0a09ac；源码 HyperionMainActivity.java:2377-2415",
+      find: {
+        kind: "exact",
+        class: "com.mihoyo.hyperion.main.HyperionMainActivity",
+        method: "J4",
+        paramTypes: [],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: {
+        type: "hideView",
+        target: "this",
+        childIdName: "mHomePageIvPost",
+        mode: "invisible",
+      },
+    },
+  ],
+}

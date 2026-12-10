@@ -2,7 +2,7 @@
 
 [FuckAds](https://github.com/yysbhub/FuckAds) 通用声明式去广告 LSPosed 引擎的**公开规则库**（仅包含纯数据 `.json5` 规则包与索引 `index.json`，不包含任何可执行代码）。
 
-当前共收录 **16** 款应用，合计 **285** 条声明式规则（其中 **Schema v2** 规则包需搭配 `FuckAds v1.1.0+` / `minEngine >= 2` 使用）。
+当前共收录 **17** 款应用，合计 **296** 条声明式规则（其中 **Schema v2** 规则包需搭配 `FuckAds v1.1.0+` / `minEngine >= 2` 使用）。
 
 ## 在 FuckAds 中一键导入
 
@@ -27,6 +27,7 @@
 | 番茄小说 | `com.dragon.read.oversea.gp` | v1 | `70732` | 37 | [fanqie_com.dragon.read.oversea.gp.json5](rules/fanqie_com.dragon.read.oversea.gp.json5) | 开屏、阅读器底栏/插页/章末原生广告与信息流广告拦截（保留用户主动激励视频） |
 | 京东 | `com.jingdong.app.mall` | v1 | `102160` | 8 | [jd_com.jingdong.app.mall.json5](rules/jd_com.jingdong.app.mall.json5) | 冷/热启开屏、首页浮层活动图标、XView/XView2 自动营销弹窗与推荐信息流付费广告数据源过滤 |
 | 米家 | `com.xiaomi.smarthome` | v1 | `11010706` | 21 | [mijia_com.xiaomi.smarthome.json5](rules/mijia_com.xiaomi.smarthome.json5) | 冷/热启开屏、首页与多进程插件页运营 Banner/弹窗拦截 |
+| 米游社 | `com.mihoyo.hyperion` | **v2** | `2102001` | 11 | [miyoushe_com.mihoyo.hyperion.json5](rules/miyoushe_com.mihoyo.hyperion.json5) | 冷/热启开屏、青少年开启提示、首页运营弹窗/气泡、论坛与搜索轮播数据源过滤；3 条可选消息红点/底栏加号默认关闭。已 DEX 静态核验，待实机验证 |
 | 应用中心 (红魔/努比亚) | `cn.nubia.neostore` | **v2** | `20020` | 26 | [neostore_cn.nubia.neostore.json5](rules/neostore_cn.nubia.neostore.json5) | [Schema v2] 全局广告/洗量总开关、开屏秒过、五类插屏弹窗、首页悬浮挂件、搜索/轮播原生广告零超时、SSP/聚合 SDK 初始化及下载页推荐屏蔽；含 5 条可选屏蔽自身更新弹窗与静默自更新规则 |
 | 手机性能排行 | `com.nasoft.socmark` | v1 | `232` | 2 | [socmark_com.nasoft.socmark.json5](rules/socmark_com.nasoft.socmark.json5) | 8 个排行/对比/搜索页内淘宝/京东商品条幅广告拦截（保留数码好物页与正常更新） |
 | SteamPY | `com.steampy.app` | v1 | `138` | 4 | [steampy_com.steampy.app.json5](rules/steampy_com.steampy.app.json5) | 冷/热启开屏、SplashCardManager 浮层与第三方聚合广告拦截（attach 模式） |
