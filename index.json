@@ -114,10 +114,10 @@
       "package": "com.mihoyo.hyperion",
       "name": "米游社",
       "file": "rules/miyoushe_com.mihoyo.hyperion.json5",
-      "ruleCount": 16,
-      "sha256": "74f4301611240bbff26b2bf889b97e5485330a2c9e8cfc42b3143342542f3dec",
+      "ruleCount": 17,
+      "sha256": "306d7c0d0d6d59974b00f3797816cce45e6be16b9649d2a35dea0124adb6aa01",
       "updatedAt": "2026-12-10",
-      "description": "[Schema v2] 开屏广告与后台拉取屏蔽、青少年模式提醒弹窗、首页全屏运营弹窗、推送通知引导弹窗、发帖/底栏/评论气泡与论坛/搜索广告横幅过滤；含 3 条可选（默认关闭）消息红点/角标与底栏加号隐藏规则",
+      "description": "[Schema v2] 开屏广告与后台拉取屏蔽、青少年模式提醒弹窗、首页全屏运营弹窗、推送通知引导弹窗、发帖/底栏/评论气泡与论坛/搜索广告横幅过滤；含 4 条可选（默认关闭）消息红点/角标与底栏加号移除及等宽修复规则",
       "versionCodes": [
         2102001
       ]
