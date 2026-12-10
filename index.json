@@ -111,6 +111,18 @@
       ]
     },
     {
+      "package": "com.mihoyo.hyperion",
+      "name": "米游社",
+      "file": "rules/miyoushe_com.mihoyo.hyperion.json5",
+      "ruleCount": 16,
+      "sha256": "ace52447c46ed01ddd6d0a86ede92035106d77cc1d65116f08e16358de7e9cba",
+      "updatedAt": "2026-12-10",
+      "description": "[Schema v2] 开屏广告与后台拉取屏蔽、青少年模式提醒弹窗、首页全屏运营弹窗、推送通知引导弹窗、发帖/底栏/评论气泡与论坛/搜索广告横幅过滤；含 3 条可选（默认关闭）消息红点/角标与底栏加号隐藏规则",
+      "versionCodes": [
+        2102001
+      ]
+    },
+    {
       "package": "cn.nubia.neostore",
       "name": "应用中心 (红魔/努比亚)",
       "file": "rules/neostore_cn.nubia.neostore.json5",
@@ -192,18 +204,6 @@
       "description": "[Schema v2] 开屏、全量分页信息流/回答/评论广告过滤 (listField)、热榜头图与热点浮条、领现金/消费任务/金币倒计时/红包与奖励中心入口屏蔽、我的页会员卡与底栏红点/非核心 Tab 精简（知乎 11.16.0 DEX 核验）",
       "versionCodes": [
         41608
-      ]
-    },
-    {
-      "package": "com.mihoyo.hyperion",
-      "name": "米游社",
-      "file": "rules/miyoushe_com.mihoyo.hyperion.json5",
-      "ruleCount": 11,
-      "sha256": "fe2aff0f4f97c386f77078b6b4f171b02b8d3aa24c743a2d495170a8b915ff96",
-      "updatedAt": "2026-12-10",
-      "description": "[Schema v2] 冷/热启开屏原路由与回调、青少年开启提示、首页运营弹窗/气泡、论坛与搜索轮播数据源过滤；3 条可选消息红点/底栏加号默认关闭（已静态核验，待实机验证）",
-      "versionCodes": [
-        2102001
       ]
     }
   ]
