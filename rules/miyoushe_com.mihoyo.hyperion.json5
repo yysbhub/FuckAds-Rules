@@ -278,7 +278,7 @@
     },
     {
       id: "opt_miyoushe_message_clear_unread_btn",
-      comment: "【可选，默认关闭，需 FuckAds v1.2.0+ / minEngine=3】classes14.dex HyperMessageTabFragment#onViewCreated(View, Bundle) 后向 headerContainerLayout (0x7f0a060b) 镜像 notificationSettingsBtn (0x7f0a0c7b) 左上角注入小扫帚图标并自适应深浅色；点击确认后通过 Hm.b#c() (Retrofit Hm.c) 异步调用 suspend 接口 /notification/api/v2/clearUserAllUnread 清空未读通知并刷新消息页计数",
+      comment: "【可选，默认关闭，需 FuckAds v1.2.0+ / minEngine=3】classes14.dex HyperMessageTabFragment#onViewCreated(View, Bundle) 后将小扫帚图标放在 headerContainerLayout 右侧原 notificationSettingsBtn (0x7f0a0c7b) 位置，同时通过 swapWithSibling 将原生消息设置图标对称镜像挪到左侧，并自适应深浅色；点击直接调用 Hm.b#c() (Retrofit Hm.c) suspend 接口 /notification/api/v2/clearUserAllUnread 清空未读通知并刷新计数（无二次确认弹窗）",
       enabled: false,
       find: {
         kind: "exact",
@@ -295,6 +295,7 @@
         tag: "fuckads_miyoushe_clear_unread_btn",
         mirrorSiblingIdName: "notificationSettingsBtn",
         mirrorAxis: "horizontal",
+        swapWithSibling: true,
         sizeDp: 20,
         paddingHorizontalDp: 16,
         contentDescription: "清理全部未读通知",
@@ -310,12 +311,6 @@
           light: "#FF222324",
           dark: "#FFE6E6E6",
           followForceDark: true,
-        },
-        confirmDialog: {
-          title: "清理未读消息",
-          message: "确定将全部未读通知标记为已读吗？",
-          positiveText: "清理",
-          negativeText: "取消",
         },
         onClick: [
           {
