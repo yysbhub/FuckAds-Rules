@@ -242,7 +242,7 @@
     },
     {
       id: "opt_miyoushe_bottom_post_plus_hide",
-      comment: "【可选，默认关闭】classes14.dex HyperionMainActivity#J4() 底栏初始化后将中间发帖加号图标 mHomePageIvPost (0x7f0a09ac) 设为 invisible，保留底栏对称布局",
+      comment: "【可选，默认关闭】classes14.dex HyperionMainActivity#J4() 底栏初始化后将中间发帖加号图标 mHomePageIvPost (0x7f0a09ac) 设为 gone，使外层 LinearLayout (HomeBottomContainerLayout) 回收占位，其余 4 个 layout_weight=1 的 Tab 自动等宽四等分无留白",
       enabled: false,
       find: {
         kind: "exact",
@@ -255,7 +255,7 @@
         type: "hideView",
         target: "this",
         childIdName: "mHomePageIvPost",
-        mode: "invisible",
+        mode: "gone",
       },
     },
   ],
