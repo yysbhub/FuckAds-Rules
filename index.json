@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repo": "yysbhub/FuckAds-Rules",
-  "updatedAt": "2026-12-10",
+  "updatedAt": "2026-12-11",
   "packs": [
     {
       "package": "zte.com.cn.alarmclock",
@@ -99,6 +99,18 @@
       ]
     },
     {
+      "package": "com.yek.android.kfc.activitys",
+      "name": "肯德基",
+      "file": "rules/kfc_com.yek.android.kfc.activitys.json5",
+      "ruleCount": 24,
+      "sha256": "17b32f429430513459e3d325e29c551550340aa62a678ca801c2e9ca591166d0",
+      "updatedAt": "2026-12-11",
+      "description": "冷启/首页续播开屏秒过、新版首页 Overlay 营销弹屏 (AI/NFC/附近门店，保留隐私与关怀模式)、HomePopupad/PopupadModule 全系插屏、百胜会营销悬浮球与极光推广弹窗（纯 exact + activity + attach，适配网易易盾；含 1 条可选非强制升级弹窗屏蔽）",
+      "versionCodes": [
+        63800
+      ]
+    },
+    {
       "package": "com.xiaomi.smarthome",
       "name": "米家",
       "file": "rules/mijia_com.xiaomi.smarthome.json5",
@@ -114,10 +126,10 @@
       "package": "com.mihoyo.hyperion",
       "name": "米游社",
       "file": "rules/miyoushe_com.mihoyo.hyperion.json5",
-      "ruleCount": 18,
-      "sha256": "1eccedf11226e879f7cdf5a78c0b9ea9fefe8fd36d05c7663c638296717964a7",
-      "updatedAt": "2026-12-10",
-      "description": "[Schema v3] 开屏广告与后台拉取屏蔽、青少年模式提醒弹窗、首页全屏运营弹窗、推送通知引导弹窗、发帖/底栏/评论气泡与论坛/搜索广告横幅过滤；含 5 条可选（默认关闭）消息红点/角标、底栏加号移除及等宽修复、消息页右上角扫帚直点清未读（设置图标左移）规则",
+      "ruleCount": 19,
+      "sha256": "6de25cbc37c329409d99bf291cee16179ee2a6799468682c9e39c3c14a8f5243",
+      "updatedAt": "2026-12-11",
+      "description": "[Schema v3] 开屏广告与后台拉取屏蔽、青少年模式提醒弹窗、首页全屏运营弹窗、推送通知引导弹窗、发帖/底栏/评论气泡与论坛/搜索广告横幅过滤；含 6 条可选（默认关闭）消息红点/角标、底栏加号移除及等宽修复、消息页右上角扫帚直点清未读（设置图标左移）与屏蔽更新弹窗规则",
       "versionCodes": [
         2102001
       ]

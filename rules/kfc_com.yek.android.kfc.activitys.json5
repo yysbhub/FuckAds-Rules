@@ -1,0 +1,404 @@
+// 肯德基 — FuckAds 声明式去广告规则包 (Schema v1，适配网易易盾加固)
+// 样本: 肯德基_6.38.0.apk | package: com.yek.android.kfc.activitys | versionCode: 63800 | versionName: 6.38.0
+// SHA-256: 31b844337319f807b200413e9349f19fcffe834834c70ff19911cf910a830575
+// 加固状态: 网易易盾 (Application=com.asusxws.abw.tdxyysd.MyApplication, 内存 DEX 前 4 字节魔数被抹除)
+// 关键约束: 易盾壳严禁使用 kind="dexkit"，全量采用 exact + activity 且 installAt="attach"
+// 说明:
+//   - 前 23 条默认启用: 覆盖开屏与首页开屏续播秒过、新版 Overlay 营销弹屏队列 (含 AI/NFC/附近门店推广，保留隐私法律与关怀模式)、通用插屏中心、百胜会营销悬浮球与极光推广弹窗 (保留点餐进度浮条)。
+//   - 第 24 条默认关闭 (enabled: false): 可选屏蔽非强制版本升级提示弹窗 (upgradeApkDialog2025)。
+{
+  schema: 1,
+  app: {
+    package: "com.yek.android.kfc.activitys",
+    name: "肯德基",
+    versionCodes: [63800],
+  },
+  hooks: [
+    // =========================================================================
+    // 一、冷启动与首页开屏广告秒过（7 条，默认启用）
+    // =========================================================================
+    {
+      id: "kfc_splash_bootstrap_instant_empty",
+      comment: "dex_2 SplashBootStrapAdPresenter#init() 直接调用 completeAsTimeout() 零等待回调空开屏结果并保留真实 token 状态，跳过 3000ms 启动倒计时与开机屏广告接口请求",
+      find: {
+        kind: "exact",
+        class: "com.yum.android.superkfc.presenter.SplashBootStrapAdPresenter",
+        method: "init",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "call", method: "completeAsTimeout", paramTypes: [] },
+        ],
+      },
+    },
+    {
+      id: "kfc_splash_selector_return_null",
+      comment: "dex_2 SplashBootStrapAdSelector#select(...) 返回 null，兜底阻止选中任何开机屏广告物料",
+      find: {
+        kind: "exact",
+        class: "com.yum.android.superkfc.presenter.SplashBootStrapAdSelector",
+        method: "select",
+        paramTypes: [
+          "java.util.List",
+          "java.util.List",
+          "java.util.List",
+          "boolean",
+          "com.yum.android.superkfc.presenter.SplashBootStrapAdSelector$DisplayPredicate",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "kfc_splash_home_pending_false",
+      comment: "dex_2 HomeSplashAdController#isStartupSplashPending() 返回 false，防止首页阶段判定仍有待播开屏广告",
+      find: {
+        kind: "exact",
+        class: "com.yum.android.superkfc.home.host.controller.HomeSplashAdController",
+        method: "isStartupSplashPending",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "kfc_splash_home_continue_skip",
+      comment: "dex_2 HomeSplashAdController#continueSplashIfNeeded(String) 跳过首页接力拉起的开屏全屏广告 Activity",
+      find: {
+        kind: "exact",
+        class: "com.yum.android.superkfc.home.host.controller.HomeSplashAdController",
+        method: "continueSplashIfNeeded",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "kfc_splash_progress_new_block",
+      comment: "Manifest com.yum.brandkfc.ui.SplashProgressNewDialog 拦截新版本开屏全屏倒计时广告页",
+      find: {
+        kind: "activity",
+        class: "com.yum.brandkfc.ui.SplashProgressNewDialog",
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "blockActivity" },
+    },
+    {
+      id: "kfc_splash_progress_active_block",
+      comment: "Manifest com.yum.brandkfc.ui.SplashProgressActiveDialog 拦截活跃用户开机屏广告页",
+      find: {
+        kind: "activity",
+        class: "com.yum.brandkfc.ui.SplashProgressActiveDialog",
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "blockActivity" },
+    },
+    {
+      id: "kfc_splash_progress_register_block",
+      comment: "Manifest com.yum.brandkfc.ui.SplashProgressRegisterDialog 拦截注册用户开机屏广告页",
+      find: {
+        kind: "activity",
+        class: "com.yum.brandkfc.ui.SplashProgressRegisterDialog",
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "blockActivity" },
+    },
+
+    // =========================================================================
+    // 二、首页新版 Overlay 营销弹窗队列（4 条，保留隐私法律与关怀模式）
+    // =========================================================================
+    {
+      id: "kfc_home_new_pop_overlay_skip",
+      comment: "dex_2 HomeNewPopOverlayTask#canShow(Continuation) 返回 false，跳过新版首页营销与促销弹屏队列（保留 HomeNewLawPopOverlayTask 与 ElderCareSwitchOverlayTask）",
+      find: {
+        kind: "exact",
+        class: "com.yum.android.superkfc.home.standard.popup.HomeNewPopOverlayTask",
+        method: "canShow",
+        paramTypes: ["kotlin.coroutines.Continuation"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "kfc_home_ai_pop_overlay_skip",
+      comment: "dex_2 HomeAiPopOverlayTask#canShow(Continuation) 返回 false，跳过首页 AI 推荐弹屏",
+      find: {
+        kind: "exact",
+        class: "com.yum.android.superkfc.home.standard.popup.HomeAiPopOverlayTask",
+        method: "canShow",
+        paramTypes: ["kotlin.coroutines.Continuation"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "kfc_home_nfc_pop_overlay_skip",
+      comment: "dex_2 NfcActivityOverlayTask#canShow(Continuation) 返回 false，跳过首页 NFC 活动弹屏",
+      find: {
+        kind: "exact",
+        class: "com.yum.android.superkfc.home.standard.popup.NfcActivityOverlayTask",
+        method: "canShow",
+        paramTypes: ["kotlin.coroutines.Continuation"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "kfc_nearby_store_ad_request_false",
+      comment: "dex_2 NearbyStoreAdRepository#canRequest(Context, NearestStoreSnapshot) 返回 false，阻止附近门店推广弹窗拉取与弹出 (NearbyStoreAdDialog)",
+      find: {
+        kind: "exact",
+        class: "com.yum.android.superkfc.home.standard.popup.NearbyStoreAdRepository",
+        method: "canRequest",
+        paramTypes: [
+          "android.content.Context",
+          "com.yum.android.superkfc.home.common.location.data.NearestStoreSnapshot",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+
+    // =========================================================================
+    // 三、通用插屏弹窗广告中心 HomePopupadManager & PopupadModule（9 条，默认启用）
+    // =========================================================================
+    {
+      id: "kfc_popupad_home_track_dialog_skip",
+      comment: "dex_2 HomePopupadManager#openHomeDynameTrackDialogInternal(...) 返回 false，阻断首页动态营销插屏弹窗总调度入口",
+      find: {
+        kind: "exact",
+        class: "com.yum.android.superkfc.services.HomePopupadManager",
+        method: "openHomeDynameTrackDialogInternal",
+        paramTypes: [
+          "android.app.Activity",
+          "boolean",
+          "int",
+          "java.lang.String",
+          "com.yumc.kfc.android.homeprovider.model.AdNewLaunch",
+          "org.json.JSONObject",
+          "boolean",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "com.yum.android.superkfc.services.HomePopupadManager$PopupLifecycleCallback",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "kfc_popupad_image_dialog_skip",
+      comment: "dex_2 PopupadModule#showPopupadImageDialog(...) 阻断图片插屏推广弹窗",
+      find: {
+        kind: "exact",
+        class: "com.yumc.popupad.services.PopupadModule",
+        method: "showPopupadImageDialog",
+        paramTypes: [
+          "android.content.Context",
+          "boolean",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "int",
+          "com.yumc.popupad.interfaces.IPopupadImage",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "kfc_popupad_imglink_dialog_skip",
+      comment: "dex_2 PopupadModule#showPopupadImgLinkDialog(...) 阻断图文链接外跳插屏推广弹窗",
+      find: {
+        kind: "exact",
+        class: "com.yumc.popupad.services.PopupadModule",
+        method: "showPopupadImgLinkDialog",
+        paramTypes: [
+          "android.content.Context",
+          "boolean",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "int",
+          "com.yumc.popupad.interfaces.IPopupadImage",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "kfc_popupad_video_dialog_skip",
+      comment: "dex_2 PopupadModule#showPopupadVideoDialog(...) 阻断弹窗视频广告",
+      find: {
+        kind: "exact",
+        class: "com.yumc.popupad.services.PopupadModule",
+        method: "showPopupadVideoDialog",
+        paramTypes: [
+          "android.content.Context",
+          "boolean",
+          "java.lang.String",
+          "java.lang.String",
+          "com.yumc.popupad.interfaces.IPopupadVideo",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "kfc_popupad_soundplayer_dialog_skip",
+      comment: "dex_2 PopupadModule#showPopupadSoundplayerDialog(...) 阻断语音营销插屏弹窗",
+      find: {
+        kind: "exact",
+        class: "com.yumc.popupad.services.PopupadModule",
+        method: "showPopupadSoundplayerDialog",
+        paramTypes: [
+          "android.content.Context",
+          "boolean",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "com.yumc.popupad.interfaces.IPopupadSoundplaer",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "kfc_popupad_shake_jump_dialog_skip",
+      comment: "dex_2 PopupadModule#showPopupadShakeJumpDialog(...) 阻断摇一摇跳转广告弹窗",
+      find: {
+        kind: "exact",
+        class: "com.yumc.popupad.services.PopupadModule",
+        method: "showPopupadShakeJumpDialog",
+        paramTypes: [
+          "android.content.Context",
+          "boolean",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "com.yumc.popupad.interfaces.IPopupadShakeJump",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "kfc_popupad_shake_coupon_dialog_skip",
+      comment: "dex_2 PopupadModule#showPopupadShakeCouponDialog(...) 阻断摇一摇领券弹窗",
+      find: {
+        kind: "exact",
+        class: "com.yumc.popupad.services.PopupadModule",
+        method: "showPopupadShakeCouponDialog",
+        paramTypes: [
+          "android.content.Context",
+          "boolean",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "int",
+          "com.yumc.popupad.interfaces.IPopupadShakeCoupon",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "kfc_popupad_shake_lottery_dialog_skip",
+      comment: "dex_2 PopupadModule#showPopupadShakeLotteryDialog(...) 阻断摇一摇抽奖广告弹窗",
+      find: {
+        kind: "exact",
+        class: "com.yumc.popupad.services.PopupadModule",
+        method: "showPopupadShakeLotteryDialog",
+        paramTypes: [
+          "android.content.Context",
+          "boolean",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "org.json.JSONArray",
+          "java.lang.String",
+          "java.lang.String",
+          "com.yumc.popupad.interfaces.IPopupadShakeLottery",
+        ],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "kfc_popupad_video_activity_block",
+      comment: "Manifest com.yumc.popupad.ui.PopupadVideoActivity 拦截独立全屏视频推广广告页",
+      find: {
+        kind: "activity",
+        class: "com.yumc.popupad.ui.PopupadVideoActivity",
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "blockActivity" },
+    },
+
+    // =========================================================================
+    // 四、营销悬浮球、极光弹窗与可选更新弹窗（4 条）
+    // =========================================================================
+    {
+      id: "kfc_bshball_switch_false",
+      comment: "dex_2 BshBallImpl#isOpenBshBall() 返回 false，关闭百胜会营销悬浮球开关（保留正常点餐进度条 HomeFloatingOrderController）",
+      find: {
+        kind: "exact",
+        class: "com.yumc.bshball.BshBallImpl",
+        method: "isOpenBshBall",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "kfc_bshball_resume_add_skip",
+      comment: "dex_2 BshBallImpl#resumeAddView(Activity, String) 跳过页面恢复时挂载营销悬浮球",
+      find: {
+        kind: "exact",
+        class: "com.yumc.bshball.BshBallImpl",
+        method: "resumeAddView",
+        paramTypes: ["android.app.Activity", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+    {
+      id: "kfc_jpush_popwin_block",
+      comment: "Manifest cn.jpush.android.ui.PopWinActivity 拦截极光推送弹窗营销页",
+      find: {
+        kind: "activity",
+        class: "cn.jpush.android.ui.PopWinActivity",
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "blockActivity" },
+    },
+    {
+      id: "opt_kfc_upgrade_dialog_2025_skip",
+      comment: "【可选，默认关闭】dex_2 AppCheckUpgraderPresenter#upgradeApkDialog2025(String, String, String) 屏蔽非强制版本升级提示弹窗",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.yum.android.superkfc.presenter.AppCheckUpgraderPresenter",
+        method: "upgradeApkDialog2025",
+        paramTypes: ["java.lang.String", "java.lang.String", "java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "attach" },
+      action: { type: "noop" },
+    },
+  ],
+}

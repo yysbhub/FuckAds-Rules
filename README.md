@@ -2,7 +2,7 @@
 
 [FuckAds](https://github.com/yysbhub/FuckAds) 通用声明式去广告 LSPosed 引擎的**公开规则库**（仅包含纯数据 `.json5` 规则包与索引 `index.json`，不包含任何可执行代码）。
 
-当前共收录 **17** 款应用，合计 **303** 条声明式规则（**Schema v2** 需 `FuckAds v1.1.0+` / `minEngine >= 2`，**Schema v3** 需 `FuckAds v1.2.0+` / `minEngine >= 3`）。
+当前共收录 **18** 款应用，合计 **328** 条声明式规则（**Schema v2** 需 `FuckAds v1.1.0+` / `minEngine >= 2`，**Schema v3** 需 `FuckAds v1.2.0+` / `minEngine >= 3`）。
 
 ## 在 FuckAds 中一键导入
 
@@ -26,8 +26,9 @@
 | 滴滴出行 | `com.sdu.didi.psnger` | v1 | `1206091804` | 7 | [didi_com.sdu.didi.psnger.json5](rules/didi_com.sdu.didi.psnger.json5) | 冷/热启开屏缓存快速退出、首页运营横幅与 AdPopUtil 营销弹窗拦截（保护司乘 IM 与行程悬浮窗） |
 | 番茄小说 | `com.dragon.read.oversea.gp` | v1 | `70732` | 37 | [fanqie_com.dragon.read.oversea.gp.json5](rules/fanqie_com.dragon.read.oversea.gp.json5) | 开屏、阅读器底栏/插页/章末原生广告与信息流广告拦截（保留用户主动激励视频） |
 | 京东 | `com.jingdong.app.mall` | v1 | `102160` | 8 | [jd_com.jingdong.app.mall.json5](rules/jd_com.jingdong.app.mall.json5) | 冷/热启开屏、首页浮层活动图标、XView/XView2 自动营销弹窗与推荐信息流付费广告数据源过滤 |
+| 肯德基 | `com.yek.android.kfc.activitys` | v1 | `63800` | 24 | [kfc_com.yek.android.kfc.activitys.json5](rules/kfc_com.yek.android.kfc.activitys.json5) | 冷启/首页续播开屏秒过、新版首页 Overlay 营销弹屏 (AI/NFC/附近门店，保留隐私与关怀模式)、HomePopupad/PopupadModule 全系插屏、百胜会营销悬浮球与极光推广弹窗（纯 exact + activity + attach，适配网易易盾；含 1 条可选非强制升级弹窗屏蔽） |
 | 米家 | `com.xiaomi.smarthome` | v1 | `11010706` | 21 | [mijia_com.xiaomi.smarthome.json5](rules/mijia_com.xiaomi.smarthome.json5) | 冷/热启开屏、首页与多进程插件页运营 Banner/弹窗拦截 |
-| 米游社 | `com.mihoyo.hyperion` | **v3** | `2102001` | 18 | [miyoushe_com.mihoyo.hyperion.json5](rules/miyoushe_com.mihoyo.hyperion.json5) | [Schema v3] 开屏广告与后台拉取屏蔽、青少年模式提醒弹窗、首页全屏运营弹窗、推送通知引导弹窗、发帖/底栏/评论气泡与论坛/搜索广告横幅过滤；含 5 条可选（默认关闭）消息红点/角标、底栏加号移除及等宽修复、消息页右上角扫帚直点清未读（设置图标左移）规则 |
+| 米游社 | `com.mihoyo.hyperion` | **v3** | `2102001` | 19 | [miyoushe_com.mihoyo.hyperion.json5](rules/miyoushe_com.mihoyo.hyperion.json5) | [Schema v3] 开屏广告与后台拉取屏蔽、青少年模式提醒弹窗、首页全屏运营弹窗、推送通知引导弹窗、发帖/底栏/评论气泡与论坛/搜索广告横幅过滤；含 6 条可选（默认关闭）消息红点/角标、底栏加号移除及等宽修复、消息页右上角扫帚直点清未读（设置图标左移）与屏蔽更新弹窗规则 |
 | 应用中心 (红魔/努比亚) | `cn.nubia.neostore` | **v2** | `20020` | 26 | [neostore_cn.nubia.neostore.json5](rules/neostore_cn.nubia.neostore.json5) | [Schema v2] 全局广告/洗量总开关、开屏秒过、五类插屏弹窗、首页悬浮挂件、搜索/轮播原生广告零超时、SSP/聚合 SDK 初始化及下载页推荐屏蔽；含 5 条可选屏蔽自身更新弹窗与静默自更新规则 |
 | 手机性能排行 | `com.nasoft.socmark` | v1 | `232` | 2 | [socmark_com.nasoft.socmark.json5](rules/socmark_com.nasoft.socmark.json5) | 8 个排行/对比/搜索页内淘宝/京东商品条幅广告拦截（保留数码好物页与正常更新） |
 | SteamPY | `com.steampy.app` | v1 | `138` | 4 | [steampy_com.steampy.app.json5](rules/steampy_com.steampy.app.json5) | 冷/热启开屏、SplashCardManager 浮层与第三方聚合广告拦截（attach 模式） |

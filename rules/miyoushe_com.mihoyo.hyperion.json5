@@ -4,7 +4,7 @@
 // 加固状态: 未加固 (Application=com.mihoyo.hyperion.app.HyperionApplication, CoreComponentFactory, 14 个明文 DEX)，全量 installAt="packageLoaded"
 // 说明:
 //   - 前 13 条默认启用: 覆盖开屏广告与后台素材拉取、青少年模式弹窗、首页全屏运营弹窗、推送通知引导弹窗、底栏气泡/提示浮窗、评论引导气泡、论坛列表横幅及搜索页横幅。
-//   - 后 5 条默认关闭 (enabled: false): 可选隐藏底栏消息未读数字角标、消息 Tab 小红点、底栏中间发帖加号图标（含自定义测量消除右侧留白）及消息页左上角小扫帚一键清理未读图标。
+//   - 后 6 条默认关闭 (enabled: false): 可选隐藏底栏消息未读数字角标、消息 Tab 小红点、底栏中间发帖加号图标（含自定义测量消除右侧留白）、消息页右上角扫帚一键清理未读图标与更新弹窗。
 {
   schema: 3,
   app: {
@@ -202,7 +202,7 @@
     },
 
     // =========================================================================
-    // 四、可选界面精简与增强：消息红点、底栏加号与一键清理未读（5 条，默认关闭）
+    // 四、可选界面精简与增强：消息红点、底栏加号、一键清理未读与更新弹窗（6 条，默认关闭）
     // =========================================================================
     {
       id: "opt_miyoushe_message_number_badge_hide",
@@ -328,6 +328,26 @@
           },
         ],
       },
+    },
+    {
+      id: "opt_miyoushe_update_dialog_skip",
+      comment: "【可选，默认关闭】classes3.dex zq.j#g(androidx.lifecycle.K, boolean, Function1) (HyperionUpgradeManager) 在 arg1==false (自动启动/静默检查更新) 时跳过请求与 HyperionUpgradeDialog (zq.e) 弹窗；保留设置页手动点击检查更新 (arg1==true)",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "zq.j",
+        method: "g",
+        paramTypes: [
+          "androidx.lifecycle.K",
+          "boolean",
+          "kotlin.jvm.functions.Function1",
+        ],
+      },
+      when: {
+        argEquals: { "1": false },
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
     },
   ],
 }
