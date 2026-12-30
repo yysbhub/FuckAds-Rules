@@ -1,0 +1,499 @@
+// QQ音乐 — FuckAds 声明式去广告规则包 (Schema v2，无壳标准 DEX)
+// 样本: QQ音乐_21.0.7.8.apk | package: com.tencent.qqmusic | versionCode: 7858 | versionName: 21.0.7.8
+// SHA-256: 1dc84108aa50b5ecceeddaf93faea358ff8f61f5be6ac72be0416e589ad06c93
+// 加固状态: 无壳 (Application=com.tencent.qqmusic.MusicApplication, 28 个标准 DEX)
+// 说明:
+//   - 前 31 条默认启用: 覆盖冷/热启开屏、TMEAds 非激励广告位开关与 SDK 统一层、首页推荐融合/Banner/全屏蒙层/悬浮挂件、播放页/音频/暂停彩蛋/歌曲彩蛋/顶部推广条、评论/歌单/搜索/插屏/平台 Banner 与浮窗、评分引导及应用内推送。
+//   - 明确保留: 激励视频、免费听歌 (freemode.preroll.f)、正常支付/登录与手动检查更新 (trigger == 2)。
+//   - 最后 2 条默认关闭 (enabled: false): 可选屏蔽非手动后台/网页更新检测与 64 位升级提示弹窗。
+{
+  schema: 2,
+  app: {
+    package: "com.tencent.qqmusic",
+    name: "QQ音乐",
+    versionCodes: [7858],
+    minEngine: 2,
+  },
+  hooks: [
+    // =========================================================================
+    // 一、冷启动与热启动开屏广告（7 条，默认启用）
+    // =========================================================================
+    {
+      id: "qqmusic_splash_interceptor_forbid_all",
+      comment: "classes22.dex SplashInterceptor#a(boolean) 返回 true，走官方冷启(true)/热启(false)双开屏拦截口（冷启 n0#run 直接走 n0.v -> startMainViewProject，零卡死；热启直接跳过）",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.splash.h",
+        method: "a",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: true },
+    },
+    {
+      id: "qqmusic_hot_launch_splash_skip",
+      comment: "classes22.dex HotLaunchSplashManager#H(Activity, boolean) 兜底禁止前后台切换热启开屏",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.splash.hotlaunch.g",
+        method: "H",
+        paramTypes: ["android.app.Activity", "boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_splash_preload_skip",
+      comment: "classes22.dex SplashManager#O() 跳过后台预拉取闪屏广告列表",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.splash.o",
+        method: "O",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_splash_get_null",
+      comment: "classes22.dex SplashManager#v(boolean, int) 兜底返回 null 阻止选中缓存闪屏",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.splash.o",
+        method: "v",
+        paramTypes: ["boolean", "int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "qqmusic_hot_launch_splash_activity_block",
+      comment: "Manifest com.tencent.qqmusic.business.ad.splash.hotlaunch.HotLaunchSplashActivity 拦截热启动全屏开屏页",
+      find: {
+        kind: "activity",
+        class: "com.tencent.qqmusic.business.ad.splash.hotlaunch.HotLaunchSplashActivity",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "blockActivity" },
+    },
+    {
+      id: "qqmusic_hot_launch_large_splash_activity_block",
+      comment: "Manifest com.tencent.qqmusic.business.ad.splash.hotlaunch.HotLaunchLargeScreenSplashActivity 拦截大屏/折叠屏热启动开屏页",
+      find: {
+        kind: "activity",
+        class: "com.tencent.qqmusic.business.ad.splash.hotlaunch.HotLaunchLargeScreenSplashActivity",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "blockActivity" },
+    },
+    {
+      id: "qqmusic_dynamic_splash_activity_block",
+      comment: "Manifest com.tencent.qqmusic.activity.DynamicSplashActivity 拦截动态开屏广告页",
+      find: {
+        kind: "activity",
+        class: "com.tencent.qqmusic.activity.DynamicSplashActivity",
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "blockActivity" },
+    },
+
+    // =========================================================================
+    // 二、TMEAds 广告位开关与统一原生/插屏/轮播 SDK 层（4 条，保留激励/免费听歌广告）
+    // =========================================================================
+    {
+      id: "qqmusic_tmeads_pos_switch_false",
+      comment: "classes.dex TMEAds#checkPosIdOpen(String) 仅对已核验的 6 个非激励广告位(搜索Banner/推荐Banner/蒙层弹窗/悬浮挂件/推荐焦点与融合信息流)返回 false，触发宿主原清理回调并完整保留免费听歌与激励视频广告位",
+      find: {
+        kind: "exact",
+        class: "com.tencentmusic.ad.TMEAds",
+        method: "checkPosIdOpen",
+        paramTypes: ["java.lang.String"],
+      },
+      when: {
+        argEquals: {
+          "0": [
+            "5822046015094454695",
+            "30090901",
+            "30190202",
+            "30190302",
+            "560698536",
+            "30090602",
+          ],
+        },
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_base_native_ad_delegate_skip",
+      comment: "classes22.dex BaseNativeAdDelegate#f(Integer) 阻断榜单(rank.a)、听歌识曲(recognize.a)、搜索(search.f)、推荐原生(recommend.f1)、H5Tab(h5tab.b)、车载(carAd.y)与媒体原生(media.j0)广告请求，放行 freemode.preroll.f",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.common.g",
+        method: "f",
+        paramTypes: ["java.lang.Integer"],
+      },
+      when: {
+        thisClassNotIn: ["com.tencent.qqmusic.business.ad.freemode.preroll.f"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_tme_interstitial_sdk_load_skip",
+      comment: "classes10.dex TMEInterstitialAd#loadAd(...) 阻断 TME SDK 通用插屏广告加载",
+      find: {
+        kind: "exact",
+        class: "com.tencentmusic.ad.integration.interstitial.TMEInterstitialAd",
+        method: "loadAd",
+        paramTypes: [
+          "com.tencentmusic.ad.core.LoadAdParams",
+          "com.tencentmusic.ad.integration.nativead.TMENativeAdEventListener",
+          "com.tencentmusic.ad.integration.TMEVideoListener",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_tme_cyclic_banner_sdk_load_skip",
+      comment: "classes10.dex TMECyclicBannerAD#loadAd(int, LoadAdParams) 阻断 TME SDK 通用轮播 Banner 广告加载",
+      find: {
+        kind: "exact",
+        class: "com.tencentmusic.ad.integration.cyclicbanner.TMECyclicBannerAD",
+        method: "loadAd",
+        paramTypes: ["int", "com.tencentmusic.ad.core.LoadAdParams"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 三、首页推荐信息流、Banner、全屏蒙层弹窗与悬浮挂件广告（6 条，默认启用）
+    // =========================================================================
+    {
+      id: "qqmusic_recommend_merge_ad_skip",
+      comment: "classes.dex MergeRecommendAdManager#F0(...) 跳过推荐 Tab 融合信息流与焦点图广告请求及插入",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.recommend.z",
+        method: "F0",
+        paramTypes: [
+          "java.util.ArrayList",
+          "com.tencent.qqmusic.modular.module.musichall.views.CellRecyclerViewAdapter",
+          "boolean",
+          "boolean",
+          "boolean",
+          "com.tencent.qqmusic.modular.module.musichall.views.recycler.MusicHallCellRecyclerView",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_recommend_banner_ad_skip",
+      comment: "classes.dex TMERecommendBannerAdManager#I(...) 跳过推荐 Tab 运营 Banner 广告请求及插入",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.recommend.d2",
+        method: "I",
+        paramTypes: [
+          "java.util.ArrayList",
+          "com.tencent.qqmusic.modular.module.musichall.views.recycler.CellRecyclerView",
+          "com.tencent.qqmusic.modular.module.musichall.views.CellRecyclerViewAdapter",
+          "boolean",
+          "boolean",
+          "boolean",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_mask_ad_preload_skip",
+      comment: "classes.dex TMEMaskAdManager#e0() 跳过推荐页全屏蒙层弹窗广告预加载",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.recommend.TMEMaskAdManager",
+        method: "e0",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_mask_ad_show_skip",
+      comment: "classes.dex TMEMaskAdManager#o0(int, Context) 跳过推荐页全屏蒙层弹窗广告展示",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.recommend.TMEMaskAdManager",
+        method: "o0",
+        paramTypes: ["int", "android.content.Context"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_olympic_pendant_load_skip",
+      comment: "classes22.dex TMEOlympicMaskPendantManager#y() 跳过首页悬浮活动挂件广告加载",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.recommend.TMEOlympicMaskPendantManager",
+        method: "y",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_olympic_pendant_show_skip",
+      comment: "classes22.dex TMEOlympicMaskPendantManager#K(int, Context) 跳过首页悬浮活动挂件广告展示",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.recommend.TMEOlympicMaskPendantManager",
+        method: "K",
+        paramTypes: ["int", "android.content.Context"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 四、播放页、音频/媒体广告、暂停/歌曲彩蛋与顶部推广条（6 条，默认启用）
+    // =========================================================================
+    {
+      id: "qqmusic_player_union_ad_blocked_true",
+      comment: "classes22.dex PlayerAdUnionManager#q(SongInfo) 返回 true，统一拦截播放页联运与背景广告请求及展示",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.player.z",
+        method: "q",
+        paramTypes: ["com.tencent.qqmusicplayerprocess.songinfo.SongInfo"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: true },
+    },
+    {
+      id: "qqmusic_media_ad_config_request_false",
+      comment: "classes22.dex MediaAdConfig#i() 返回 false，走 MediaAdManager#H(...) 原生快速失败分支并正确回调 valueCallback(false)，不直接破坏 H 的回调契约",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.media.request.b",
+        method: "i",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_pause_egg_ad_request_skip",
+      comment: "classes3.dex PauseEggAdManager#r(int, ViewGroup, SongInfo) 跳过播放暂停彩蛋广告请求与展示",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.pauseEgg.f",
+        method: "r",
+        paramTypes: [
+          "int",
+          "android.view.ViewGroup",
+          "com.tencent.qqmusicplayerprocess.songinfo.SongInfo",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_easter_egg_displayable_false",
+      comment: "classes3.dex EasterEggRepository#d(SongInfo) 返回 false，禁止判定歌曲包含广告彩蛋",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.easterEgg.h",
+        method: "d",
+        paramTypes: ["com.tencent.qqmusicplayerprocess.songinfo.SongInfo"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_my_favor_top_ad_null",
+      comment: "classes3.dex MyFavorTopAdHelper#m() 返回 null，去除我喜欢页面顶部推广位数据",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.topbarad.apkdownload.MyFavorTopAdHelper",
+        method: "m",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "qqmusic_play_song_time_ad_bar_hide",
+      comment: "classes3.dex PlaySongTimeAdBar#show() 直接调用原生 hide() 收起听歌时长顶部推广横条",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.topbarad.playsong.PlaySongTimeAdBar",
+        method: "show",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [{ op: "call", method: "hide", paramTypes: [] }],
+      },
+    },
+
+    // =========================================================================
+    // 五、评论、歌单、搜索、插屏、平台 Banner/浮窗、评分与推送（8 条，默认启用）
+    // =========================================================================
+    {
+      id: "qqmusic_comment_ad_load_skip",
+      comment: "classes3.dex CommentAdManager#g(...) 跳过评论区原生信息流广告拉取",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.comment.c",
+        method: "g",
+        paramTypes: [
+          "android.content.Context",
+          "int",
+          "int",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_folder_ad_load_skip",
+      comment: "classes3.dex FolderAdManager#t(Context, FolderInfo) 跳过他人歌单页广告拉取",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.folder.o",
+        method: "t",
+        paramTypes: [
+          "android.content.Context",
+          "com.tencent.qqmusic.common.pojo.FolderInfo",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_search_easter_ad_request_skip",
+      comment: "classes3.dex SearchEasterAdManager#h(String) 跳过搜索关键词彩蛋广告请求",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.search.b",
+        method: "h",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_interstitial_ad_request_skip",
+      comment: "classes22.dex InterstitialAdManager#e(boolean, boolean, FragmentActivity) 跳过应用内插屏广告请求与弹出",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.interstitial.a",
+        method: "e",
+        paramTypes: [
+          "boolean",
+          "boolean",
+          "androidx.fragment.app.FragmentActivity",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_platform_banner_ad_request_skip",
+      comment: "classes22.dex BannerManager#u() 跳过旧版平台 Banner 广告拉取请求",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.platformAd.BannerManager",
+        method: "u",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_platform_float_ad_null",
+      comment: "classes.dex FloatAdManager#n() 返回 null，阻止展示平台悬浮球推广广告",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.platformAd.l",
+        method: "n",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "qqmusic_rate_promote_dialog_skip",
+      comment: "classes4.dex RatePromoteHelper#f(int) 跳过发送应用商店好评引导弹窗广播",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ratepromote.a",
+        method: "f",
+        paramTypes: ["int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_inapp_push_skip",
+      comment: "classes4.dex PushInAppController#a(PushTipsContent, boolean) 跳过拉起应用内横幅推送 Activity (PushInAppActivity)",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.push.inapp.a",
+        method: "a",
+        paramTypes: [
+          "com.tencent.qqmusic.business.push.PushTipsContent",
+          "boolean",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 六、可选屏蔽非手动自动更新检测与 64 位升级提示弹窗（2 条，默认关闭）
+    // =========================================================================
+    {
+      id: "opt_qqmusic_auto_update_check_skip",
+      comment: "【可选，默认关闭】classes22.dex UpgradeManager#J0(int) 仅拦截非手动(trigger != 2)的后台自动/网页更新检测，完整保留设置页手动检查更新",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.update.n",
+        method: "J0",
+        paramTypes: ["int"],
+      },
+      when: {
+        argNotEquals: { "0": 2 },
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "opt_qqmusic_upgrade_to_64_dialog_skip",
+      comment: "【可选，默认关闭】classes5.dex UpgradeTo64Manager#g(...) 跳过提示升级至 64 位安装包的弹窗",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.update.s",
+        method: "g",
+        paramTypes: [
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "com.tencent.qqmusic.business.update.j",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+  ],
+}

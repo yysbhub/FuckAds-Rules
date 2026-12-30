@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repo": "yysbhub/FuckAds-Rules",
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-30",
   "packs": [
     {
       "package": "zte.com.cn.alarmclock",
@@ -144,6 +144,18 @@
       "description": "[Schema v2] 全局广告/洗量总开关、开屏秒过、五类插屏弹窗、首页悬浮挂件、搜索/轮播原生广告零超时、SSP/聚合 SDK 初始化及下载页推荐屏蔽；含 5 条默认关闭的可选屏蔽自身更新弹窗与静默自更新规则（不影响更新其他已装 App）",
       "versionCodes": [
         20020
+      ]
+    },
+    {
+      "package": "com.tencent.qqmusic",
+      "name": "QQ音乐",
+      "file": "rules/qqmusic_com.tencent.qqmusic.json5",
+      "ruleCount": 33,
+      "sha256": "f4c25afb240cb45711ce1ab8c43e62cc051239d3199bbb61e387e1757b1e71fe",
+      "updatedAt": "2026-12-30",
+      "description": "[Schema v2] 冷/热启开屏拦截、TMEAds 非激励广告位开关与统一原生/插屏/轮播 SDK 层、首页推荐融合/Banner/全屏蒙层/悬浮挂件、播放页/音频/暂停彩蛋/歌曲彩蛋/顶部推广条、评论/歌单/搜索/插屏/平台 Banner 与浮窗、好评引导及应用内推送（保留激励视频/免费听歌与手动检查更新；含 2 条可选屏蔽后台更新检测与 64 位升级弹窗规则）",
+      "versionCodes": [
+        7858
       ]
     },
     {
