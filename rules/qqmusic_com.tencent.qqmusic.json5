@@ -3,8 +3,8 @@
 // SHA-256: 1dc84108aa50b5ecceeddaf93faea358ff8f61f5be6ac72be0416e589ad06c93
 // 加固状态: 无壳 (Application=com.tencent.qqmusic.MusicApplication, 28 个标准 DEX)
 // 说明:
-//   - 前 31 条默认启用: 覆盖冷/热启开屏、TMEAds 非激励广告位开关与 SDK 统一层、首页推荐融合/Banner/全屏蒙层/悬浮挂件、播放页/音频/暂停彩蛋/歌曲彩蛋/顶部推广条、评论/歌单/搜索/插屏/平台 Banner 与浮窗、评分引导及应用内推送。
-//   - 明确保留: 激励视频、免费听歌 (freemode.preroll.f)、正常支付/登录与手动检查更新 (trigger == 2)。
+//   - 前 46 条默认启用: 覆盖冷/热启开屏、TMEAds 非激励广告位开关与 SDK 统一层、首页推荐融合/Banner/全屏蒙层/悬浮挂件、播放页/音频/暂停彩蛋/歌曲彩蛋/顶部推广条、评论/歌单/搜索/插屏/平台 Banner 与浮窗、评分引导、应用内推送，以及「元宝」全入口与「福利/赚会员」全入口清理。
+//   - 明确保留: 激励视频、免费听歌播放功能 (freemode.preroll.f / TIME_CARD_PLAYER_ENTRANCE)、正常支付/登录、歌曲筛选与手动检查更新 (trigger == 2)。
 //   - 最后 2 条默认关闭 (enabled: false): 可选屏蔽非手动后台/网页更新检测与 64 位升级提示弹窗。
 {
   schema: 2,
@@ -459,7 +459,216 @@
     },
 
     // =========================================================================
-    // 六、可选屏蔽非手动自动更新检测与 64 位升级提示弹窗（2 条，默认关闭）
+    // 六、「元宝」入口清理（7 条，默认启用）
+    // =========================================================================
+    {
+      id: "qqmusic_header_yuanbao_icon_hide",
+      comment: "classes8.dex BaseDesktopHeaderNew#S(boolean) 调用原生 u(false) 隐藏顶部搜索栏右侧「元宝」动画图标 (search_ai_assistant_view_stub) 并恢复正常搜索图标（覆盖推荐/乐馆/雷达/我的等全部顶部栏子类）",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.ui.desktopheader.BaseDesktopHeaderNew",
+        method: "S",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "call", method: "u", paramTypes: ["boolean"], args: [false] },
+        ],
+      },
+    },
+    {
+      id: "qqmusic_header_yuanbao_bot_hide",
+      comment: "classes8.dex BaseDesktopHeaderNew#p(boolean) 调用原生 r() 隐藏顶部搜索栏 AI 助手 Bot 引导入口 (search_ai_assistant_bot_view_stub) 并恢复搜索图标",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.ui.desktopheader.BaseDesktopHeaderNew",
+        method: "p",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "call", method: "r", paramTypes: [] },
+          { op: "returnConst", value: false },
+        ],
+      },
+    },
+    {
+      id: "qqmusic_yuanbao_float_ball_skip",
+      comment: "classes3.dex AiAgentFloatBall#r(...) 阻止在任何页面挂载「元宝」全局悬浮球",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.aiagent.floatball.AiAgentFloatBall",
+        method: "r",
+        paramTypes: [
+          "android.app.Activity",
+          "boolean",
+          "boolean",
+          "com.tencent.qqmusic.business.aiagent.bean.o",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_yuanbao_proactive_entry_false",
+      comment: "classes2.dex AiAgentProactiveEntryABTester#isHit() (AIAgentHomeTalk) 返回 false，关闭首页「元宝」主动对话入口实验开关",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.abtest.abtester.AiAgentProactiveEntryABTester",
+        method: "isHit",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_yuanbao_minibar_top_ab_false",
+      comment: "classes2.dex AgentMinibarTopTipABTest#isShow() 返回 false，关闭播放迷你栏上方「元宝」提示条实验开关",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.abtest.abtester.AgentMinibarTopTipABTest",
+        method: "isShow",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_yuanbao_minibar_tip_null",
+      comment: "classes3.dex AiAgentMinibarSongTipHelper#h(SongInfo) 返回 null，阻止迷你栏显示「元宝」歌曲提示",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.aiagent.minibartip.d",
+        method: "h",
+        paramTypes: ["com.tencent.qqmusicplayerprocess.songinfo.SongInfo"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "qqmusic_recognize_yuanbao_card_skip",
+      comment: "classes8.dex BaseRecognizeActivity#requestAiAgentCard(u4) 阻止听歌识曲结果页请求与展示「元宝」解读卡片",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.recognizekt.BaseRecognizeActivity",
+        method: "requestAiAgentCard",
+        paramTypes: ["com.tencent.qqmusic.recognizekt.u4"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 七、「福利 / 赚会员」入口清理（8 条，默认启用）
+    // =========================================================================
+    {
+      id: "qqmusic_welfare_bottom_tab_false",
+      comment: "classes8.dex EarningBottomTabManager#F() (money111) 返回 false，去除底部导航栏「福利/赚钱」Tab 并自动回退至标准 DiscoveryFragment（无空白占位）",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.ui.minibar.navigation.EarningBottomTabManager",
+        method: "F",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_welfare_bottom_tab_reddot_false",
+      comment: "classes8.dex EarningBottomTabManager#k0() 返回 false，清除底栏「福利/赚钱」Tab 红点角标",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.ui.minibar.navigation.EarningBottomTabManager",
+        method: "k0",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_header_vip_earning_icon_false",
+      comment: "classes22.dex VipEarningModeManager#M() 返回 false，隐藏顶部栏「赚会员/福利」入口图标 (VipEarningModeEntranceView/PagView)",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.vipearningmode.q0",
+        method: "M",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_header_freemode_welfare_false",
+      comment: "classes22.dex FreeModeSceneManager#a(String) 仅关闭顶部全局「免费听/福利」徽标(FIXED_GLOBAL)与我的页横幅(MY_FREE_MODE_BANNER)，完整保留播放页主动触发的免费听歌功能",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.freemode.s",
+        method: "a",
+        paramTypes: ["java.lang.String"],
+      },
+      when: {
+        argEquals: {
+          "0": ["FIXED_GLOBAL", "MY_FREE_MODE_BANNER"],
+        },
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_header_advip_entry_false",
+      comment: "classes12.dex AdVipEntryManager#p() 返回 false，隐藏顶部栏免广会员福利入口图标 (search_ad_vip_entry_view_stub)",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.advip.mgr.x",
+        method: "p",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_vip_earning_guide_dialog_skip",
+      comment: "classes3.dex VEMShowDialogManager#g(String) 阻止弹出福利/赚会员引导弹窗",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.vipearningmode.manager.b",
+        method: "g",
+        paramTypes: ["java.lang.String"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_vip_earning_launch_popup_skip",
+      comment: "classes3.dex VipEarningLaunchDialogManager#G(k$a) 阻止冷启动福利/赚会员应用内推送弹窗",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.vipearningmode.manager.k",
+        method: "G",
+        paramTypes: ["com.tencent.qqmusic.business.ad.vipearningmode.manager.k$a"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_task_center_guide_tip_false",
+      comment: "classes6.dex TaskCenterGuideTipHelper#i(int) 返回 false，关闭日推/电台/听歌识曲/播放页触发的任务中心福利引导横幅",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.mymusic.my.modules.user.taskcenter.d",
+        method: "i",
+        paramTypes: ["int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+
+    // =========================================================================
+    // 八、可选屏蔽非手动自动更新检测与 64 位升级提示弹窗（2 条，默认关闭）
     // =========================================================================
     {
       id: "opt_qqmusic_auto_update_check_skip",
