@@ -3,7 +3,7 @@
 // SHA-256: 1dc84108aa50b5ecceeddaf93faea358ff8f61f5be6ac72be0416e589ad06c93
 // 加固状态: 无壳 (Application=com.tencent.qqmusic.MusicApplication, 28 个标准 DEX)
 // 说明:
-//   - 前 46 条默认启用: 覆盖冷/热启开屏、TMEAds 非激励广告位开关与 SDK 统一层、首页推荐融合/Banner/全屏蒙层/悬浮挂件、播放页/音频/暂停彩蛋/歌曲彩蛋/顶部推广条、评论/歌单/搜索/插屏/平台 Banner 与浮窗、评分引导、应用内推送，以及「元宝」全入口与「福利/赚会员」全入口清理。
+//   - 前 59 条默认启用: 覆盖冷/热启开屏、TMEAds 非激励广告位开关与 SDK 统一层、首页推荐融合/Banner/全屏蒙层/悬浮挂件、播放页/音频/暂停彩蛋/歌曲彩蛋/顶部推广条、评论/歌单/搜索/插屏/平台 Banner 与浮窗、评分引导、应用内推送，以及首页/搜索页/雷达页「元宝」与「福利/赚会员/免费听」全入口清理。
 //   - 明确保留: 激励视频、免费听歌播放功能 (freemode.preroll.f / TIME_CARD_PLAYER_ENTRANCE)、正常支付/登录、歌曲筛选与手动检查更新 (trigger == 2)。
 //   - 最后 2 条默认关闭 (enabled: false): 可选屏蔽非手动后台/网页更新检测与 64 位升级提示弹窗。
 {
@@ -459,7 +459,7 @@
     },
 
     // =========================================================================
-    // 六、「元宝」入口清理（7 条，默认启用）
+    // 六、「元宝」入口清理（15 条，默认启用：含首页顶部栏与搜索全链路）
     // =========================================================================
     {
       id: "qqmusic_header_yuanbao_icon_hide",
@@ -561,9 +561,125 @@
       timing: { phase: "replace", installAt: "packageLoaded" },
       action: { type: "noop" },
     },
+    {
+      id: "qqmusic_search_bar_yuanbao_hide",
+      comment: "classes23.dex OnlineSearchFragment#c5() (initAiAssistant) 调用原生 V4() 隐藏独立搜索页顶部栏右侧「元宝」入口容器 (ll_ai_assistant_view) 并暂停 PAG 动效",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.OnlineSearchFragment",
+        method: "c5",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [{ op: "call", method: "V4", paramTypes: [] }],
+      },
+    },
+    {
+      id: "qqmusic_search_bar_yuanbao_pag_skip",
+      comment: "classes23.dex OnlineSearchFragment#M5(boolean) (showAiAssistantPag) 阻止搜索页顶部栏「元宝」PAG 动画图标 (pag_online_search_ai_assistant) 展开播放",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.OnlineSearchFragment",
+        method: "M5",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_search_yuanbao_hint_null",
+      comment: "classes23.dex SearchManager#q0() 返回 null，阻止搜索框向 OnlineSearchFragment 注入 AiAgentSearchHintData 占位词并劫持空搜索跳往元宝",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.h6",
+        method: "q0",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "qqmusic_search_yuanbao_banner_event_skip",
+      comment: "classes23.dex SearchManager#onEventBackgroundThread(AiAgentBannerUpdateEvent) 阻止后台向首页与搜索页搜索框推送「元宝」轮播提示词",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.h6",
+        method: "onEventBackgroundThread",
+        paramTypes: ["com.tencent.qqmusic.business.aiagent.event.b"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_search_mix_yuanbao_card_filter_1",
+      comment: "classes7.dex SearchMixAdapter#updateAttachedData(List) 在数据源层过滤 viewType==1137 (SearchDirectAiResponseView) 独立「元宝回答/解读」卡片，无空白占位",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.o6",
+        method: "updateAttachedData",
+        paramTypes: ["java.util.List"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemClassIn: ["com.tencent.qqmusic.fragment.search.f8"],
+        itemFieldEquals: { a: [1137] },
+      },
+    },
+    {
+      id: "qqmusic_search_mix_yuanbao_card_filter_4",
+      comment: "classes7.dex SearchMixAdapter#updateAttachedData(List, int, int, int[]) 在增量更新数据源层同步过滤 viewType==1137 (SearchDirectAiResponseView)「元宝」卡片",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.o6",
+        method: "updateAttachedData",
+        paramTypes: ["java.util.List", "int", "int", "int[]"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemClassIn: ["com.tencent.qqmusic.fragment.search.f8"],
+        itemFieldEquals: { a: [1137] },
+      },
+    },
+    {
+      id: "qqmusic_search_direct_ai_available_false",
+      comment: "classes.dex SearchUtils#k0(SearchResultBodyDirectItemGson) 返回 false，关闭搜索直达歌曲卡片内嵌「元宝解读」区（恢复正常描述文案）并阻止点击直达卡自动跳转元宝",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.search.e",
+        method: "k0",
+        paramTypes: ["com.tencent.qqmusic.business.online.response.gson.SearchResultBodyDirectItemGson"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_search_direct_interpret_hide",
+      comment: "classes7.dex SearchDirectAgentInterpretHelper#l(SearchResultBodyDirectItemGson) 调用原生 onHide() 隐藏搜索直达歌手/歌曲卡片中的 AgentInterpretView「元宝解读」并跳过请求",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.view.c3",
+        method: "l",
+        paramTypes: ["com.tencent.qqmusic.business.online.response.gson.SearchResultBodyDirectItemGson"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [{ op: "call", method: "onHide", paramTypes: [] }],
+      },
+    },
 
     // =========================================================================
-    // 七、「福利 / 赚会员」入口清理（8 条，默认启用）
+    // 七、「福利 / 赚会员」与搜索页推广入口清理（13 条，默认启用）
     // =========================================================================
     {
       id: "qqmusic_welfare_bottom_tab_false",
@@ -603,7 +719,7 @@
     },
     {
       id: "qqmusic_header_freemode_welfare_false",
-      comment: "classes22.dex FreeModeSceneManager#a(String) 仅关闭顶部全局「免费听/福利」徽标(FIXED_GLOBAL)与我的页横幅(MY_FREE_MODE_BANNER)，完整保留播放页主动触发的免费听歌功能",
+      comment: "classes22.dex FreeModeSceneManager#a(String) 关闭顶部全局徽标(FIXED_GLOBAL)、我的页横幅(MY_FREE_MODE_BANNER)、搜索页功能栏(SEARCH)与搜索直达推广(SEARCH_DIRECT)，完整保留播放页主动触发的免费听歌功能",
       find: {
         kind: "exact",
         class: "com.tencent.qqmusic.business.ad.freemode.s",
@@ -612,7 +728,7 @@
       },
       when: {
         argEquals: {
-          "0": ["FIXED_GLOBAL", "MY_FREE_MODE_BANNER"],
+          "0": ["FIXED_GLOBAL", "MY_FREE_MODE_BANNER", "SEARCH", "SEARCH_DIRECT"],
         },
       },
       timing: { phase: "replace", installAt: "packageLoaded" },
@@ -662,6 +778,87 @@
         class: "com.tencent.qqmusic.fragment.mymusic.my.modules.user.taskcenter.d",
         method: "i",
         paramTypes: ["int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "qqmusic_search_function_bar_title_filter",
+      comment: "classes23.dex SearchFunctionView#setData(List) 在搜索首页功能栏数据源层按标题过滤服务端下发的「元宝/福利/赚会员/免费听」入口（w3 适配器按剩余数量自动等分宽度，无留白）",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.view.SearchFunctionView",
+        method: "setData",
+        paramTypes: ["java.util.List"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemClassIn: ["com.tencent.qqmusic.business.online.response.gson.SearchFunctionItemGson"],
+        itemPathRegex: {
+          title: "元宝|问元宝|AI助手|福利|赚会员|领福利|免费听|领会员",
+        },
+      },
+    },
+    {
+      id: "qqmusic_search_function_bar_url_filter",
+      comment: "classes23.dex SearchFunctionAdapter#e(List) 在搜索首页功能栏适配器层按 jumpUrl 兜底过滤元宝/AI/福利/赚会员/免费听/免广会员入口（与标题过滤呈逻辑或，防止改文案漏网）",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.w3",
+        method: "e",
+        paramTypes: ["java.util.List"],
+      },
+      timing: { phase: "before", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "arg",
+        argIndex: 0,
+        mode: "remove",
+        itemClassIn: ["com.tencent.qqmusic.business.online.response.gson.SearchFunctionItemGson"],
+        itemPathRegex: {
+          jumpUrl: "(?i)(aiagent|ai_agent|aiassistant|yuanbao|vipearning|freemode|welfare|taskcenter|earning|advip)",
+        },
+      },
+    },
+    {
+      id: "qqmusic_search_hotword_top_ad_null",
+      comment: "classes23.dex SearchHotWordManager#n(boolean) 返回 null，使 HotWordComponent#i1(boolean) 走原生清理分支隐藏搜索首页顶部推广/福利横幅 SearchTopAdView",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.n4",
+        method: "n",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "qqmusic_search_mix_top_vip_ad_bar_skip",
+      comment: "classes7.dex SearchMixFragmentNew#r8(boolean) (refreshFolderVipTipsConfig) 跳过向搜索结果页顶部插入 TopVipAdBar 会员福利推广横幅",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.SearchMixFragmentNew",
+        method: "r8",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "qqmusic_radar_header_freemode_false",
+      comment: "classes3.dex RadarFreeModeManager#A0(RadarScene) 仅对雷达 Tab 顶栏场景(RADAR_TAB)返回 false，隐藏雷达页搜索栏旁的「免费听」福利胶囊（保留播放场景 RADAR_PLAYER）",
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.ad.radarfreemode.w",
+        method: "A0",
+        paramTypes: ["com.tencent.qqmusic.business.ad.radarfreemode.RadarScene"],
+      },
+      when: {
+        argContains: { "0": "RADAR_TAB" },
       },
       timing: { phase: "replace", installAt: "packageLoaded" },
       action: { type: "return", value: false },

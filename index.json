@@ -150,10 +150,10 @@
       "package": "com.tencent.qqmusic",
       "name": "QQ音乐",
       "file": "rules/qqmusic_com.tencent.qqmusic.json5",
-      "ruleCount": 48,
-      "sha256": "37e9b10a6c5c42046a5b38ecfe1ec6054bb1d4df3c446405104d8ea472f13572",
+      "ruleCount": 61,
+      "sha256": "0ca7a0914a05fef8d9eec198568494f5e328b3b28476efe87ee2a2c1ee966d08",
       "updatedAt": "2026-12-30",
-      "description": "[Schema v2] 冷/热启开屏拦截、TMEAds 非激励广告位开关与统一原生/插屏/轮播 SDK 层、首页推荐融合/Banner/全屏蒙层/悬浮挂件、播放页/音频/暂停彩蛋/歌曲彩蛋/顶部推广条、评论/歌单/搜索/插屏/平台 Banner 与浮窗、好评引导、应用内推送，以及「元宝」全入口与「福利/赚会员」全入口清理（保留激励视频/免费听歌播放与手动检查更新；含 2 条可选屏蔽后台更新检测与 64 位升级弹窗规则）",
+      "description": "[Schema v2] 冷/热启开屏拦截、TMEAds 非激励广告位开关与统一原生/插屏/轮播 SDK 层、首页推荐融合/Banner/全屏蒙层/悬浮挂件、播放页/音频/暂停彩蛋/歌曲彩蛋/顶部推广条、评论/歌单/搜索/插屏/平台 Banner 与浮窗、好评引导、应用内推送，以及首页/搜索页/雷达页「元宝」与「福利/赚会员/免费听」全入口清理（保留激励视频/免费听歌播放与手动检查更新；含 2 条可选屏蔽后台更新检测与 64 位升级弹窗规则）",
       "versionCodes": [
         7858
       ]
