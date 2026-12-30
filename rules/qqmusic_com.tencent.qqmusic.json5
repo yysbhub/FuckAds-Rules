@@ -5,7 +5,7 @@
 // 说明:
 //   - 前 59 条默认启用: 覆盖冷/热启开屏、TMEAds 非激励广告位开关与 SDK 统一层、首页推荐融合/Banner/全屏蒙层/悬浮挂件、播放页/音频/暂停彩蛋/歌曲彩蛋/顶部推广条、评论/歌单/搜索/插屏/平台 Banner 与浮窗、评分引导、应用内推送，以及首页/搜索页/雷达页「元宝」与「福利/赚会员/免费听」全入口清理。
 //   - 明确保留: 激励视频、免费听歌播放功能 (freemode.preroll.f / TIME_CARD_PLAYER_ENTRANCE)、正常支付/登录、歌曲筛选与手动检查更新 (trigger == 2)。
-//   - 最后 2 条默认关闭 (enabled: false): 可选屏蔽非手动后台/网页更新检测与 64 位升级提示弹窗。
+//   - 后 27 条默认关闭 (enabled: false): 2 条可选屏蔽后台更新检测与 64 位升级弹窗 + 25 条模块化「简洁模式深度精简」规则（首页顶部 Tab 裁剪、我的页/迷你栏/红点气泡净化、播放页纯净听歌、搜索页纯听歌化），可在 FuckAds 内按需逐项开启。
 {
   schema: 2,
   app: {
@@ -900,6 +900,406 @@
       },
       timing: { phase: "replace", installAt: "packageLoaded" },
       action: { type: "noop" },
+    },
+
+    // =========================================================================
+    // 九、简洁模式深度精简（25 条可选规则，默认关闭，按模块逐项开关）
+    // =========================================================================
+
+    // --- 9.1 首页顶部二级 Tab 精简（4 条，前 2 条通过 mode==2 仅在简洁模式生效） ---
+    {
+      id: "opt_qqmusic_concise_home_keep_rec_and_hall",
+      comment: "【可选-简洁模式首页】classes.dex TabDataManager#U(int) 仅对简洁模式(mode==2)生效，数据源层只保留乐馆(d==6)，配合固定 Tab 0 推荐实现首页仅留「推荐 + 乐馆」，移除直播/播客/听书/VIP/助眠/雷达/电台/H5 运营 Tab",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.mainpage.data.t0",
+        method: "U",
+        paramTypes: ["int"],
+      },
+      when: {
+        argEquals: { "0": 2 },
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: {
+        type: "filterList",
+        target: "return",
+        mode: "keep",
+        itemClassIn: ["com.tencent.qqmusic.fragment.mainpage.data.x0"],
+        itemFieldEquals: { d: [6] },
+      },
+    },
+    {
+      id: "opt_qqmusic_concise_home_rec_only",
+      comment: "【可选-简洁模式极致首页】classes.dex TabDataManager#U(int) 仅对简洁模式(mode==2)返回空列表，连「乐馆」也一并移除，首页仅保留 HomePageFragment#s5() 固定挂载的「推荐」单页",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.mainpage.data.t0",
+        method: "U",
+        paramTypes: ["int"],
+      },
+      when: {
+        argEquals: { "0": 2 },
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: [] },
+    },
+    {
+      id: "opt_qqmusic_concise_home_oneshot_ad_tab_false",
+      comment: "【可选-首页】classes22.dex HomePageFragment#l6(boolean, int) 返回 false，阻止向首页顶栏动态插入 OneShot 商业广告 Tab",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.timeline.ui.HomePageFragment",
+        method: "l6",
+        paramTypes: ["boolean", "int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_qqmusic_concise_home_redpacket_tab_false",
+      comment: "【可选-首页】classes22.dex HomePageFragment#m6(int) 返回 false，阻止向首页顶栏动态插入活动红包 Tab",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.timeline.ui.HomePageFragment",
+        method: "m6",
+        paramTypes: ["int"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+
+    // --- 9.2 「我的」页、迷你栏与运营红点/气泡净化（6 条） ---
+    {
+      id: "opt_qqmusic_concise_my_game_entry_false",
+      comment: "【可选-我的页】classes12.dex GameMyTabEntryABTester#getShowMusicGameEntry() 返回 false，隐藏「我的」页音乐游戏入口",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.abtest.abtester.GameMyTabEntryABTester",
+        method: "getShowMusicGameEntry",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_qqmusic_concise_my_ai_folder_null",
+      comment: "【可选-我的页】classes23.dex MyMusicRecommendFrameNew#C6(boolean) (packageAiFolderAssistantEntrance) 返回 null，移除歌单区的 AI 歌单助手卡片",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.mymusic.recommend.m6",
+        method: "C6",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "opt_qqmusic_concise_my_banner_slot_null",
+      comment: "【可选-我的页】classes6.dex MyMusicBannerSlotCoordinator#t() 返回 null，移除「我的」页顶部/中部推广 Banner 槽位",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.mymusic.recommend.banner.MyMusicBannerSlotCoordinator",
+        method: "t",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: null },
+    },
+    {
+      id: "opt_qqmusic_concise_minibar_vip_tip_skip",
+      comment: "【可选-迷你栏】classes23.dex MinibarTipManager#c1(SongInfo, p, boolean, int) (showTip) 阻止迷你播放栏上方弹出 VIP/活动营销提示条",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.minibarviptips.MinibarTipManager",
+        method: "c1",
+        paramTypes: [
+          "com.tencent.qqmusicplayerprocess.songinfo.SongInfo",
+          "com.tencent.qqmusic.minibarviptips.data.p",
+          "boolean",
+          "int",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "opt_qqmusic_concise_bottom_tab_guide_skip",
+      comment: "【可选-红点气泡】classes23.dex UniformBottomTabGuideManager#N(AppStarterActivity, s0) (showGuideIfNeed) 屏蔽底栏各类运营/歌手/福利引导气泡与红点",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.ui.minibar.navigation.guide.UniformBottomTabGuideManager",
+        method: "N",
+        paramTypes: [
+          "com.tencent.qqmusic.activity.AppStarterActivity",
+          "com.tencent.qqmusic.ui.minibar.s0",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "opt_qqmusic_concise_advip_progress_bar_done",
+      comment: "【可选-免广浮球/进度条】classes12.dex AdVipProgressBarMgr#p() (isAlreadyFinish) 返回 true，跳过免广会员推荐卡片与悬浮进度球展示",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.advip.mgr.v",
+        method: "p",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: true },
+    },
+
+    // --- 9.3 播放页纯净听歌化（10 条） ---
+    {
+      id: "opt_qqmusic_concise_player_vip_weak_reminder_skip",
+      comment: "【可选-播放页】classes20.dex PlayerVipWeakReminderKuiklyView#L(View, View, View, View) 屏蔽播放页 VIP 弱提醒营销条",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.playernew.view.PlayerVipWeakReminderKuiklyView",
+        method: "L",
+        paramTypes: [
+          "android.view.View",
+          "android.view.View",
+          "android.view.View",
+          "android.view.View",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "opt_qqmusic_concise_player_rights_guide_false",
+      comment: "【可选-播放页】classes20.dex RightsGuideViewDelegate#R2() 返回 false，关闭播放页 SVIP 音质/权益升级全屏与半屏引导浮层",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.playernew.view.playersong.RightsGuideViewDelegate",
+        method: "R2",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_qqmusic_concise_player_dts_guide_false",
+      comment: "【可选-播放页】classes20.dex DTSEffectGuideDialogHelper#b() (canShowDTSEffectGuideDialog) 返回 false，屏蔽播放页 DTS 音效付费引导弹窗（不影响手动设置音效）",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.playernew.view.newuserguide.DTSEffectGuideDialogHelper",
+        method: "b",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_qqmusic_concise_player_sound_expired_skip",
+      comment: "【可选-播放页】classes20.dex SoundEffectExpiredGuideManager#w(...) 屏蔽播放页底部音效过期续费提示条",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.playernew.view.playersong.bottom.view.SoundEffectExpiredGuideManager",
+        method: "w",
+        paramTypes: [
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.Long",
+          "kotlin.Pair",
+          "kotlin.jvm.functions.Function0",
+          "kotlin.jvm.functions.Function0",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "noop" },
+    },
+    {
+      id: "opt_qqmusic_concise_player_ear_expired_false",
+      comment: "【可选-播放页】classes20.dex EarProtectionExpiredGuideManager#J(...) 返回 false，屏蔽播放页底部护耳模式过期续费提示条",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.playernew.view.playersong.bottom.view.EarProtectionExpiredGuideManager",
+        method: "J",
+        paramTypes: [
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.Long",
+          "kotlin.Pair",
+          "kotlin.jvm.functions.Function0",
+          "kotlin.jvm.functions.Function0",
+          "kotlin.jvm.functions.Function0",
+          "kotlin.jvm.functions.Function0",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_qqmusic_concise_player_baby_sleep_false",
+      comment: "【可选-播放页】classes20.dex BabySleepTipsGuideManager#I(...) 返回 false，屏蔽播放页底部助眠引导提示条",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.playernew.view.playersong.bottom.view.BabySleepTipsGuideManager",
+        method: "I",
+        paramTypes: [
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.String",
+          "java.lang.Long",
+          "kotlin.Pair",
+          "kotlin.jvm.functions.Function0",
+          "kotlin.jvm.functions.Function0",
+          "kotlin.jvm.functions.Function0",
+          "kotlin.jvm.functions.Function0",
+          "kotlin.jvm.functions.Function0",
+        ],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_qqmusic_concise_player_live_bubble_false",
+      comment: "【可选-播放页】classes2.dex PlayerLiveBubbleAbTester#canShowLiveBubble() 返回 false，隐藏播放页直播气泡入口",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.abtest.abtester.PlayerLiveBubbleAbTester",
+        method: "canShowLiveBubble",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_qqmusic_concise_player_ai_character_false",
+      comment: "【可选-播放页】classes20.dex PlayerAiCharacterViewDelegate#p2() (canShow) 返回 false，关闭播放页 AI 虚拟伴听/互动形象与弹窗引导",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.playernew.view.playersong.aiinteractive.i1",
+        method: "p2",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_qqmusic_concise_player_ksong_btn_hide",
+      comment: "【可选-播放页】classes20.dex PlayerLeftButtonViewDelegate#J1() (onBind) 隐藏播放页底栏左侧「唱这首歌/K歌」按钮 (bottom_action_left_icon_layout / bottom_action_left_icon)",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.playernew.view.playersong.PlayerLeftButtonViewDelegate",
+        method: "J1",
+        paramTypes: [],
+      },
+      timing: { phase: "after", installAt: "packageLoaded" },
+      action: {
+        type: "steps",
+        ops: [
+          { op: "hideView", target: "field", field: "m", childIdName: "bottom_action_left_icon_layout", mode: "gone" },
+          { op: "hideView", target: "field", field: "m", childIdName: "bottom_action_left_icon", mode: "gone" },
+        ],
+      },
+    },
+    {
+      id: "opt_qqmusic_concise_player_ksong_block_show",
+      comment: "【可选-播放页】classes20.dex PlayerLeftButtonViewDelegate#S3() 返回 true，阻止切歌后 LiveData 重新将 K 歌按钮设为可见（与 opt_qqmusic_concise_player_ksong_btn_hide 配套开启）",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.business.playernew.view.playersong.PlayerLeftButtonViewDelegate",
+        method: "S3",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: true },
+    },
+
+    // --- 9.4 搜索页纯听歌化（5 条） ---
+    {
+      id: "opt_qqmusic_concise_search_hotword_list_empty",
+      comment: "【可选-搜索页】classes23.dex SearchHotWordManager#v() 返回空列表，隐藏搜索首页「热搜榜」(SearchHotWordView)，完整保留搜索框与搜索历史",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.n4",
+        method: "v",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: [] },
+    },
+    {
+      id: "opt_qqmusic_concise_search_recommend_words_empty",
+      comment: "【可选-搜索页】classes23.dex SearchHotWordManager#z(boolean) 返回空列表，使 HotWordComponent#g1 原生隐藏搜索首页「大家都在搜」推荐词区",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.fragment.search.n4",
+        method: "z",
+        paramTypes: ["boolean"],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: [] },
+    },
+    {
+      id: "opt_qqmusic_concise_search_ringtone_tab_false",
+      comment: "【可选-搜索页】classes2.dex SearchRingtoneTabABTestNew#showRingtoneTab() 返回 false，原生移除搜索结果页「彩铃」Tab（保持并行 Tab 列表同步无错位）",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.abtest.abtester.SearchRingtoneTabABTestNew",
+        method: "showRingtoneTab",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_qqmusic_concise_search_live_enter_false",
+      comment: "【可选-搜索页】classes2.dex SearchLivingEnterABTester#isShowLiveEnter() 返回 false，关闭搜索页直播入口",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.abtest.abtester.SearchLivingEnterABTester",
+        method: "isShowLiveEnter",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: false },
+    },
+    {
+      id: "opt_qqmusic_concise_search_svip_guide_zero",
+      comment: "【可选-搜索页】classes2.dex SearchSvipQualityGuideABTest#getIfShow() 返回 0，关闭搜索结果页 SVIP 音质开通引导条",
+      enabled: false,
+      find: {
+        kind: "exact",
+        class: "com.tencent.qqmusic.abtest.abtester.SearchSvipQualityGuideABTest",
+        method: "getIfShow",
+        paramTypes: [],
+      },
+      timing: { phase: "replace", installAt: "packageLoaded" },
+      action: { type: "return", value: 0 },
     },
   ],
 }
